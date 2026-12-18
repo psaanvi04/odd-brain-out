@@ -1,0 +1,1308 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Odd Brain Out: a fast neuroscience game. Spot the brain that isn't neurotypical, then rope down from a forest to the Core in Deep Dive neurology trivia.">
+<title>Odd Brain Out</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: one centred play column; game screen = HUD, prompt, timer, brain board + signal pad beside it (below on phones). */
+:root{
+  --bg:#F3F5FA; --surface:#FFFFFF; --ink:#1B2238; --muted:#626B87; --line:#E1E5EE; --line-strong:#C9D0DE;
+  --accent:#3D6CF5; --accent-deep:#2A4FC4; --go:#1FBF75; --go-deep:#13945A; --stop:#FF5468; --stop-deep:#CF3145;
+  --idle:#CBD1DE; --idle-deep:#A8B0C3; --sun:#FFB21E; --sun-deep:#D88E00;
+  --skull:#E4DFEA; --csf:#DCEAF7; --tissue:#F8C3D0; --gyri:#DE88A0; --tissue-m:#E3DEEC; --gyri-m:#C0B6D5;
+  --tissue-d:#3A3452; --gyri-d:#554D73; --vent:#A3CCF3; --vent-line:#6FA4D8; --infarct:#565B70; --lesion:#FFFDF2;
+  --mass:#A47AD6; --edema:#EE9DB3; --vessel:#E0313F; --vessel-dead:#9DA2B3; --link:#5D8BF5; --link-long:#8B5CF6;
+  --display:"Fredoka","Nunito",ui-rounded,system-ui,sans-serif;
+  --body:"Nunito",ui-rounded,system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10131C; --surface:#1A1F2E; --ink:#EEF1F8; --muted:#9AA3BE; --line:#283044; --line-strong:#363F58;
+  --accent:#5B83FF; --accent-deep:#3557C8; --idle:#3B4359; --idle-deep:#283045; --skull:#3B4054; --csf:#22324A;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10131C; --surface:#1A1F2E; --ink:#EEF1F8; --muted:#9AA3BE; --line:#283044; --line-strong:#363F58;
+  --accent:#5B83FF; --accent-deep:#3557C8; --idle:#3B4359; --idle-deep:#283045; --skull:#3B4054; --csf:#22324A;
+  color-scheme:dark}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  -webkit-tap-highlight-color:transparent;overflow-x:hidden}
+#app{max-width:1000px;margin:0 auto;padding-block:20px 40px}
+h1,h2,h3{font-family:var(--display);font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.screen{display:flex;flex-direction:column;gap:22px}
+
+/* bubbly buttons */
+.btn{font-family:var(--display);font-weight:600;font-size:1.15rem;border:0;border-radius:999px;padding:.75em 1.7em;
+  background:var(--accent);color:#fff;box-shadow:0 5px 0 var(--accent-deep);transition:transform .1s,box-shadow .1s;letter-spacing:.01em}
+.btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--accent-deep)}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--accent-deep)}
+.btn.ghost{background:var(--surface);color:var(--ink);box-shadow:0 5px 0 var(--line-strong);outline:2px solid var(--line);outline-offset:-2px}
+.btn.ghost:hover{box-shadow:0 7px 0 var(--line-strong)}
+.btn.ghost:active{box-shadow:0 1px 0 var(--line-strong)}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+
+/* home */
+.hero{display:grid;grid-template-columns:auto 1fr;gap:22px;align-items:center;padding-top:8px}
+.hero-brain{width:120px;animation:bob 3.2s ease-in-out infinite}
+.hero h1{font-size:clamp(2.4rem,7vw,3.8rem);font-weight:700;letter-spacing:-.01em}
+.hero h1 span{color:var(--accent)}
+.hero p{color:var(--muted);font-size:1.08rem;max-width:52ch;margin-top:8px}
+@keyframes bob{50%{transform:translateY(-6px) rotate(-2deg)}}
+.group-title{font-family:var(--display);font-size:.85rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:14px}
+.chip{display:flex;align-items:center;gap:10px;background:var(--surface);border:0;border-radius:20px;padding:10px 14px 10px 10px;
+  box-shadow:0 5px 0 var(--line-strong);outline:2px solid var(--line);outline-offset:-2px;text-align:left;transition:transform .1s,box-shadow .1s}
+.chip:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--line-strong)}
+.chip:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line-strong)}
+.chip svg{width:44px;height:53px;flex:none}
+.chip span{min-width:0}
+.chip b{font-family:var(--display);font-weight:600;font-size:1.05rem;display:block;line-height:1.15}
+.chip small{color:var(--muted);font-size:.78rem;font-variant-numeric:tabular-nums}
+.chip.mix{grid-column:1/-1;background:var(--accent);color:#fff;outline:0;box-shadow:0 5px 0 var(--accent-deep);padding:14px 20px}
+.chip.mix small{color:#ffffffcc}
+.chip.mix:hover{box-shadow:0 8px 0 var(--accent-deep)}
+.chip.mix:active{box-shadow:0 1px 0 var(--accent-deep)}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.how div{background:var(--surface);border-radius:18px;padding:14px 16px;border:2px solid var(--line)}
+.how b{font-family:var(--display);font-weight:600;display:block;margin-bottom:2px}
+.how p{color:var(--muted);font-size:.92rem}
+.note{color:var(--muted);font-size:.85rem;max-width:70ch}
+
+/* deep dive: home preview card */
+.dive-card{position:relative;border-radius:30px;overflow:hidden;min-height:560px;background:#5FB4EC;box-shadow:0 6px 0 var(--line-strong);display:flex;align-items:flex-end}
+.dive-card canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dive-card-body{position:relative;margin:16px;max-width:560px;background:color-mix(in srgb,var(--surface) 93%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:24px;padding:20px 22px;display:flex;flex-direction:column;gap:14px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.dive-card-body h2{font-size:clamp(1.8rem,5vw,2.4rem)}
+.dive-card-body p{color:var(--muted);font-size:.95rem;max-width:56ch}
+.dive-card-body .rules{font-size:.9rem;gap:6px}
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.zone{border:0;border-radius:22px;padding:12px 16px;text-align:left;color:#fff;transition:transform .1s,box-shadow .1s}
+.zone b{font-family:var(--display);font-weight:600;font-size:1.12rem;display:block}
+.zone span{font-size:.82rem;opacity:.92;display:block}
+.zone small{font-size:.74rem;opacity:.85;font-variant-numeric:tabular-nums}
+.zone.sun{background:#43A857;box-shadow:0 5px 0 #2B7A3B}
+.zone.mid{background:#5B4B8A;box-shadow:0 5px 0 #3A2E61}
+.zone.deep{background:#E0582A;box-shadow:0 5px 0 #A53A14}
+.zone:hover{transform:translateY(-3px)}
+.zone:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+
+/* deep dive: fullscreen world */
+.world{position:fixed;inset:0;z-index:50;background:#0B0A14;overflow:hidden;color:var(--ink)}
+.world canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.world.shake canvas{animation:wshake .55s}
+@keyframes wshake{15%{transform:translate(-14px,6px)}30%{transform:translate(12px,-8px)}45%{transform:translate(-10px,4px)}60%{transform:translate(8px,-3px)}80%{transform:translate(-4px,2px)}}
+.world-hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+.world-hud>*{pointer-events:auto}
+.depthbox{background:rgba(10,12,30,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;border-radius:22px;padding:10px 16px;display:flex;flex-direction:column;gap:2px;min-width:150px}
+.depthbox small{font-family:var(--display);font-weight:600;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.depthbox b{font-family:var(--display);font-weight:700;font-size:1.9rem;line-height:1;font-variant-numeric:tabular-nums}
+.depthbox span{font-size:.85rem;font-weight:700;color:#FFD66B}
+.hudr{display:flex;gap:10px;align-items:center}
+.hudr .tanks{background:rgba(10,12,30,.55);border-radius:999px;padding:9px 12px}
+.ibtn{width:46px;height:46px;border-radius:50%;border:0;background:#fff;color:#1B2238;font-family:var(--display);font-weight:700;font-size:1.1rem;box-shadow:0 4px 0 rgba(0,0,0,.3);display:grid;place-items:center;transition:transform .1s,box-shadow .1s}
+.ibtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.ibtn svg{width:22px;height:22px}
+.tanks{display:flex;gap:6px}
+.tanks i{width:15px;height:24px;border-radius:8px;background:#5FD3F3;box-shadow:inset 0 -4px 0 #2B9CC0;display:block;transition:opacity .3s,transform .3s}
+.tanks i.empty{opacity:.2;transform:scale(.85)}
+.world-card{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);width:min(660px,calc(100% - 32px));max-height:56vh;overflow-y:auto;
+  background:color-mix(in srgb,var(--surface) 95%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:28px;padding:20px 22px;
+  box-shadow:0 8px 0 rgba(0,0,0,.3);display:flex;flex-direction:column;gap:14px;transition:transform .5s cubic-bezier(.3,1.35,.5,1),opacity .3s}
+.world-card.away{transform:translate(-50%,140%);opacity:0;pointer-events:none}
+.world-card h2{font-size:clamp(1.6rem,4.5vw,2.2rem)}
+.world-card .lede{color:var(--muted)}
+.gainpop{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-family:var(--display);font-weight:700;font-size:clamp(2.6rem,9vw,4.5rem);color:#fff;text-shadow:0 5px 0 rgba(0,0,0,.35);pointer-events:none;animation:gainpop 2.2s ease-out forwards;white-space:nowrap;text-align:center;line-height:1.05}
+.gainpop small{display:block;font-size:.32em;color:#FFD66B;letter-spacing:.04em}
+@keyframes gainpop{0%{transform:translate(-50%,30px) scale(.5);opacity:0}15%{transform:translate(-50%,0) scale(1.1);opacity:1}25%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-40px);opacity:0}}
+.dq{font-family:var(--display);font-weight:600;font-size:clamp(1.25rem,3.6vw,1.7rem);line-height:1.2;text-wrap:balance}
+.dive-form{display:flex;gap:10px;flex-wrap:wrap}
+.dive-form input{flex:1 1 220px;min-width:0;font:inherit;font-size:1.1rem;font-weight:700;padding:.75em 1.1em;border-radius:999px;border:2px solid var(--line-strong);background:var(--bg);color:var(--ink)}
+.dive-form input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.verdict{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.verdict .gain{font-family:var(--display);font-weight:700;font-size:2.3rem;color:#2D8F4E;font-variant-numeric:tabular-nums;line-height:1}
+.verdict .gain.zero{color:var(--stop)}
+.tier{font-family:var(--display);font-weight:600;font-size:.8rem;border-radius:999px;padding:2px 10px;background:var(--bg);color:var(--muted)}
+.trench{list-style:none;margin:0;padding:6px;display:flex;flex-direction:column;gap:4px;max-height:220px;overflow-y:auto;background:var(--bg);border-radius:18px}
+.trench li{display:grid;grid-template-columns:minmax(0,1fr) 70px 64px;gap:10px;align-items:center;padding:6px 10px;border-radius:12px;font-size:.92rem}
+.trench li.you{background:var(--surface);outline:2px solid #2D8F4E;outline-offset:-2px;font-weight:800}
+.trench .bar{height:8px;border-radius:999px;background:var(--line);overflow:hidden}
+.trench .bar i{display:block;height:100%;background:#E0582A;border-radius:999px}
+.trench .m{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}
+.trench-head{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem;font-weight:700}
+
+/* the bear */
+.bear{position:absolute;inset:0;z-index:5;display:grid;place-items:end center;overflow:hidden;pointer-events:none}
+.bear::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 70%,rgba(120,50,20,.55),rgba(20,8,4,.85));opacity:0}
+.bear.on::before{animation:bearbg 2.6s ease forwards}
+.bear-wrap{position:relative;width:min(92vw,620px,80vh);transform:translateY(110%)}
+.bear.on .bear-wrap{animation:bearin 2.6s cubic-bezier(.3,1.5,.5,1) forwards}
+.bear-wrap svg{display:block;width:100%;height:auto}
+.bear.on .bear-shake{animation:bearshake .12s linear 5 .55s}
+.bear .paw-l,.bear .paw-r{transform-box:fill-box;transform-origin:50% 90%}
+.bear.on .paw-l{animation:pawl .5s ease-in-out 3 .5s}
+.bear.on .paw-r{animation:pawr .5s ease-in-out 3 .5s}
+.rawr{position:absolute;z-index:2;left:50%;top:calc(env(safe-area-inset-top,0px) + 9%);transform:translateX(-50%) scale(0);background:#fff;color:#C2361C;font-family:var(--display);font-weight:700;font-size:clamp(2.4rem,10vw,5rem);padding:.05em .45em;border-radius:999px;box-shadow:0 8px 0 rgba(0,0,0,.25);white-space:nowrap;text-align:center;line-height:1.1}
+.rawr small{display:block;font-size:.28em;color:#6B4A2A;font-weight:600}
+.bear.on .rawr{animation:rawr 2.6s ease forwards}
+@keyframes bearbg{0%{opacity:0}6%{opacity:1}85%{opacity:1}100%{opacity:0}}
+@keyframes bearin{0%{transform:translateY(110%) scale(.4)}16%{transform:translateY(4%) scale(1.12)}24%{transform:translateY(8%) scale(.96)}32%{transform:translateY(6%) scale(1.03)}82%{transform:translateY(6%) scale(1)}100%{transform:translateY(115%) scale(.9)}}
+@keyframes bearshake{25%{transform:translate(-8px,3px) rotate(-1.5deg)}75%{transform:translate(8px,-3px) rotate(1.5deg)}}
+@keyframes pawl{50%{transform:rotate(-18deg) translateY(-12px)}}
+@keyframes pawr{50%{transform:rotate(18deg) translateY(-12px)}}
+@keyframes rawr{0%,18%{transform:translateX(-50%) scale(0) rotate(-8deg)}26%{transform:translateX(-50%) scale(1.2) rotate(4deg)}32%{transform:translateX(-50%) scale(1) rotate(-2deg)}78%{transform:translateX(-50%) scale(1) rotate(-2deg)}90%,100%{transform:translateX(-50%) scale(0)}}
+@media (max-width:640px){
+  .dive-card{min-height:640px}
+  .dive-card-body{margin:10px;padding:16px}
+  .depthbox{min-width:0;padding:8px 12px}.depthbox b{font-size:1.4rem}
+  .hudr{gap:6px}.ibtn{width:40px;height:40px}
+  .world-card{max-height:60vh;padding:16px}
+  .trench li{grid-template-columns:minmax(0,1fr) 40px 56px}
+}
+
+/* intro + level card */
+.panel{background:var(--surface);border:2px solid var(--line);border-radius:28px;padding:clamp(18px,4vw,32px);display:flex;flex-direction:column;gap:18px}
+.eyebrow{font-family:var(--display);font-size:.85rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.panel h2{font-size:clamp(1.9rem,5vw,2.6rem)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:440px}
+.compare figure{margin:0;text-align:center;background:var(--bg);border-radius:20px;padding:10px}
+.compare figcaption{font-family:var(--display);font-weight:600;font-size:.95rem}
+.compare figure:last-child figcaption{color:var(--stop)}
+.look{font-size:1.1rem;max-width:56ch}
+.rules{display:flex;flex-direction:column;gap:10px;padding:0;margin:0;list-style:none}
+.rules li{display:flex;gap:10px;align-items:flex-start;max-width:60ch}
+.rules li::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--accent);margin-top:.45em}
+.rules li.new::before{background:var(--sun)}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{background:var(--bg);border-radius:16px;padding:10px 16px;min-width:110px}
+.stat b{font-family:var(--display);font-size:1.6rem;font-weight:600;display:block;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.8rem}
+.learned{display:flex;flex-direction:column;gap:8px;max-width:68ch}
+.learned p{font-size:.95rem}
+.learned b{font-family:var(--display);font-weight:600}
+
+/* game */
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.hearts{display:flex;gap:4px}
+.hearts svg{width:26px;height:26px;transition:transform .2s}
+.hearts svg.lost{opacity:.18;transform:scale(.8)}
+.hearts svg.pop{animation:hpop .5s}
+@keyframes hpop{40%{transform:scale(1.5)}}
+.pill{font-family:var(--display);font-weight:600;background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:4px 14px;font-variant-numeric:tabular-nums;font-size:.95rem}
+.exitbtn{box-shadow:0 3px 0 var(--line-strong);transition:transform .1s,box-shadow .1s,background .15s,color .15s}
+.exitbtn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line-strong)}
+.exitbtn.confirm{background:var(--stop);border-color:var(--stop);color:#fff;box-shadow:0 3px 0 var(--stop-deep)}
+.pill.streak{background:var(--sun);border-color:var(--sun);color:#3a2600}
+.prompt{font-family:var(--display);font-weight:600;font-size:clamp(1.15rem,3.4vw,1.5rem);text-align:center;background:var(--surface);border:2px solid var(--line);
+  border-radius:999px;padding:10px 20px;transition:background .2s,color .2s}
+.prompt.trick{background:var(--ink);color:var(--bg);border-color:var(--ink);animation:wig .5s}
+@keyframes wig{20%{transform:rotate(-2deg) scale(1.03)}60%{transform:rotate(2deg)}}
+.viewtag{text-align:center;color:var(--muted);font-size:.85rem;font-weight:700;margin-top:-12px}
+.timer{height:12px;border-radius:999px;background:var(--line);overflow:hidden}
+.timer i{display:block;height:100%;background:var(--accent);border-radius:999px;transform-origin:left;transform:scaleX(1)}
+.timer.low i{background:var(--stop)}
+.play{display:grid;grid-template-columns:1fr 190px;gap:22px;align-items:start}
+.stage{position:relative;min-height:280px}
+.board{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));gap:14px;max-width:calc(var(--n,2)*210px);margin:0 auto}
+.brain{position:relative;background:var(--surface);border:0;border-radius:24px;padding:12px 10px 8px;outline:3px solid var(--line);outline-offset:-3px;
+  box-shadow:0 6px 0 var(--line-strong);transition:transform .12s,box-shadow .12s;animation:popin .35s cubic-bezier(.3,1.6,.5,1) both}
+.brain svg{display:block;width:100%;height:auto}
+.brain:hover{transform:translateY(-3px);box-shadow:0 9px 0 var(--line-strong)}
+.brain:active{transform:translateY(4px);box-shadow:0 2px 0 var(--line-strong)}
+.brain .num{position:absolute;top:8px;left:10px;width:26px;height:26px;border-radius:50%;background:var(--bg);font-family:var(--display);font-weight:600;font-size:.9rem;display:grid;place-items:center;color:var(--muted)}
+.brain .tag{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;font-family:var(--display);font-weight:600;font-size:.8rem;border-radius:999px;padding:2px 10px;background:var(--idle);color:var(--ink)}
+.brain.odd{outline-color:var(--go);box-shadow:0 6px 0 var(--go-deep)}
+.brain.odd .tag{background:var(--go);color:#fff}
+.brain.wrong{outline-color:var(--stop);box-shadow:0 6px 0 var(--stop-deep);animation:shake .45s}
+.board.done .brain{pointer-events:none}
+@keyframes popin{from{transform:scale(.6);opacity:0}}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.fact{margin-top:26px;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:10px 14px;font-size:.93rem;min-height:3.2em}
+.fact b{font-family:var(--display);font-weight:600}
+.fact.ok{border-color:var(--go)} .fact.bad{border-color:var(--stop)}
+.side{display:flex;flex-direction:column;align-items:center;gap:12px;position:sticky;top:16px}
+.side .label{font-family:var(--display);font-weight:600;color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.08em}
+.pad{width:150px;height:150px;border-radius:50%;border:0;font-family:var(--display);font-weight:700;font-size:1.35rem;line-height:1.05;color:#fff;
+  background:var(--idle);box-shadow:0 9px 0 var(--idle-deep);transition:transform .08s,box-shadow .08s,background .12s;touch-action:manipulation;user-select:none}
+.pad:active{transform:translateY(6px);box-shadow:0 3px 0 var(--idle-deep)}
+.pad.go{background:var(--go);box-shadow:0 9px 0 var(--go-deep);animation:padin .18s}
+.pad.stop{background:var(--stop);box-shadow:0 9px 0 var(--stop-deep);animation:padin .18s}
+.pad.idle{color:var(--muted)}
+@keyframes padin{from{transform:scale(.85)}}
+.padmsg{font-family:var(--display);font-weight:600;min-height:1.5em;font-size:1rem;text-align:center}
+.padmsg.ok{color:var(--go)} .padmsg.bad{color:var(--stop)}
+.keys{color:var(--muted);font-size:.78rem;text-align:center}
+.critter{position:absolute;font-size:44px;pointer-events:none;animation:peek 1.1s ease-in-out forwards;z-index:3;filter:drop-shadow(0 3px 0 rgba(0,0,0,.12))}
+@keyframes peek{0%{transform:scale(0) rotate(-20deg)}15%{transform:scale(1.15) rotate(6deg)}25%,80%{transform:scale(1) rotate(0)}100%{transform:scale(0)}}
+.memo{position:absolute;inset:0;display:grid;place-items:center;z-index:4}
+.memo div{background:var(--surface);border-radius:28px;padding:22px 34px;text-align:center;box-shadow:0 8px 0 var(--line-strong);outline:3px solid var(--sun);outline-offset:-3px;animation:popin .3s cubic-bezier(.3,1.6,.5,1)}
+.memo.decoy div{outline:3px dashed var(--idle-deep)}
+.memo h3{font-size:1.5rem;margin-bottom:8px}
+.memo.decoy h3{color:var(--muted)}
+.memo svg{width:110px;height:110px}
+.float{position:fixed;pointer-events:none;font-family:var(--display);font-weight:700;font-size:1.3rem;z-index:20;animation:float 1s ease-out forwards;color:var(--go)}
+.float.bad{color:var(--stop)}
+@keyframes float{to{transform:translateY(-50px);opacity:0}}
+
+/* modal */
+.modal{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px);display:grid;place-items:center;z-index:30;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.modal-card{background:var(--surface);border-radius:28px;padding:26px;max-width:460px;width:100%;box-shadow:0 10px 0 var(--line-strong);outline:2px solid var(--line);outline-offset:-2px;display:flex;flex-direction:column;gap:14px;animation:popin .3s cubic-bezier(.3,1.6,.5,1)}
+.modal-card h3{font-size:1.5rem}
+.modal-card p{color:var(--muted)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opt{border:0;border-radius:20px;background:var(--bg);padding:14px;font-family:var(--display);font-weight:600;font-size:1.6rem;box-shadow:0 5px 0 var(--line-strong);transition:transform .1s,box-shadow .1s;display:grid;place-items:center;min-height:86px;font-variant-numeric:tabular-nums}
+.opt svg{width:62px;height:62px}
+.opt:hover{transform:translateY(-2px)}
+.opt:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line-strong)}
+.opt.right{background:var(--go);color:#fff;box-shadow:0 5px 0 var(--go-deep)}
+.opt.nope{background:var(--stop);color:#fff;box-shadow:0 5px 0 var(--stop-deep)}
+.opts.done .opt{pointer-events:none}
+
+/* brain svg animations */
+.flick{animation:flick 1.6s ease-in-out infinite}
+.blink{animation:flick 2.6s ease-in-out infinite}
+.sync{animation:sync 1.4s ease-in-out infinite}
+@keyframes flick{50%{opacity:.15}}
+@keyframes sync{50%{opacity:.55}}
+
+@media (max-width:760px){
+  .play{grid-template-columns:1fr}
+  .side{position:static;flex-direction:row;justify-content:center;flex-wrap:wrap}
+  .side .label,.keys{display:none}
+  .pad{width:120px;height:120px;font-size:1.15rem}
+  .board.n4{grid-template-columns:repeat(2,minmax(0,1fr));max-width:360px}
+  .board.n3{gap:8px}
+  .board.n3 .brain{padding:10px 4px 6px}
+  .hero{grid-template-columns:1fr}
+  .hero-brain{width:90px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important}}
+</style>
+
+<div id="app">
+  <section id="home" class="screen">
+    <div class="hero">
+      <div class="hero-brain" id="heroBrain"></div>
+      <div>
+        <h1>Odd Brain <span>Out</span></h1>
+        <p>Spot the brain that's wired differently, while you dodge trap buttons, count cats and try to remember what you saw four rounds ago.</p>
+      </div>
+    </div>
+    <div class="group-title">Neurodivergent</div>
+    <div class="grid" id="gridNd"></div>
+    <div class="group-title">Brain conditions</div>
+    <div class="grid" id="gridMed"></div>
+    <div class="grid"><button class="chip mix" id="mixBtn" type="button"><span id="mixArt"></span><span><b>Mixed bag</b><small id="best-mix">Every round is a different condition</small></span></button></div>
+    <div class="group-title">How it works</div>
+    <div class="how">
+      <div><b>Find the odd one</b><p>Tap the brain that isn't neurotypical. Starts with 2 brains, ends with 4.</p></div>
+      <div><b>Mind the button</b><p>Tap it on TAP!. Leave it alone on DON'T TAP. Later it lies with its colour.</p></div>
+      <div><b>Count the cats</b><p>Cats pop up mid-round. You'll be asked how many at the end of the level.</p></div>
+      <div><b>Remember</b><p>A shape flashes. Four rounds later, you'll need to pick it out.</p></div>
+    </div>
+    <div class="group-title" id="deep-dive">Deep dive</div>
+    <div class="dive-card">
+      <canvas id="divePreview" aria-hidden="true"></canvas>
+      <div class="dive-card-body">
+        <h2>Deep Dive</h2>
+        <p>Rope down from the pine forest through roots, fossils, echo caves and crystal caverns, all the way to the Core. Any right neurology answer takes you down. Rare ones take you way down. Wrong ones wake the bear.</p>
+        <div class="zones" id="diveZones"></div>
+        <ul class="rules">
+          <li>One answer per question, 30 seconds. Spelling can be a little off.</li>
+          <li>Wrong or out of time: the bear takes one of your 3 air tanks.</li>
+          <li class="new">Not sure? Hold the rope for 0 m and keep your air.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="note">The pictures are cartoons that exaggerate patterns from research so you can learn to spot them. Nobody diagnoses ADHD, autism or dyslexia from a brain picture, and neurodivergent brains are different, not broken.</p>
+  </section>
+
+  <section id="intro" class="screen" hidden>
+    <div class="panel">
+      <div class="eyebrow" id="introView"></div>
+      <h2 id="introName"></h2>
+      <p class="look" id="introLook"></p>
+      <div class="compare" id="introCompare"></div>
+      <p class="note" id="introNote"></p>
+      <div class="row"><button class="btn" id="introGo" type="button">Start level 1</button><button class="btn ghost" data-home type="button">Back</button></div>
+    </div>
+  </section>
+
+  <section id="level" class="screen" hidden>
+    <div class="panel">
+      <div class="eyebrow" id="lvlEyebrow"></div>
+      <h2 id="lvlName"></h2>
+      <div class="stats" id="lvlStats"></div>
+      <ul class="rules" id="lvlRules"></ul>
+      <div class="row"><button class="btn" id="lvlGo" type="button">Go!</button></div>
+    </div>
+  </section>
+
+  <section id="game" class="screen" hidden>
+    <div class="hud">
+      <div class="hearts" id="hearts" aria-label="Lives"></div>
+      <div class="row" style="gap:8px">
+        <span class="pill" id="hudLvl"></span>
+        <span class="pill" id="hudScore">0</span>
+        <span class="pill streak" id="hudStreak" hidden></span>
+        <button class="pill exitbtn" id="exitGame" type="button">Exit</button>
+      </div>
+    </div>
+    <div class="prompt" id="prompt">Which brain is NOT neurotypical?</div>
+    <div class="viewtag" id="viewtag"></div>
+    <div class="timer" id="timer"><i id="timerFill"></i></div>
+    <div class="play">
+      <div class="stage" id="stage">
+        <div class="board" id="board"></div>
+        <div class="fact" id="fact" aria-live="polite">Pick a brain. Keys 1 to 4 work too.</div>
+      </div>
+      <div class="side">
+        <span class="label">Signal</span>
+        <button class="pad idle" id="pad" type="button">wait…</button>
+        <div class="padmsg" id="padmsg" aria-live="polite"></div>
+        <div class="keys">Space bar taps the button.<br>1–4 picks a brain.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="screen" hidden>
+    <div class="panel">
+      <div class="eyebrow" id="endEyebrow"></div>
+      <h2 id="endTitle"></h2>
+      <div class="stats" id="endStats"></div>
+      <div class="group-title">What you practised</div>
+      <div class="learned" id="endLearned"></div>
+      <div class="row"><button class="btn" id="againBtn" type="button">Play again</button><button class="btn ghost" data-home type="button">Pick another section</button></div>
+    </div>
+  </section>
+</div>
+
+<div class="world" id="world" hidden>
+  <canvas id="worldCanvas" aria-hidden="true"></canvas>
+  <div class="world-hud">
+    <div class="depthbox"><small id="wZone"></small><b id="wDepth">0 m</b><span id="wBiome">Pine forest</span></div>
+    <div class="hudr"><div class="tanks" id="wTanks"></div><button class="ibtn" id="wMute" type="button"></button><button class="ibtn" id="wExit" type="button" aria-label="Exit Deep Dive">✕</button></div>
+  </div>
+  <div class="world-card away" id="diveMain" aria-live="polite"></div>
+  <div class="bear" id="bear" hidden aria-hidden="true">
+    <div class="rawr">RAWR!<small id="rawrSub">Wrong answer!</small></div><div class="bear-wrap">
+      <div class="bear-shake"><svg viewBox="0 0 400 400">
+        <ellipse cx="200" cy="420" rx="175" ry="120" fill="#8B5A35"/><ellipse cx="200" cy="430" rx="100" ry="80" fill="#E2B98C"/>
+        <circle cx="92" cy="92" r="50" fill="#8B5A35"/><circle cx="92" cy="92" r="27" fill="#F3A6B5"/>
+        <circle cx="308" cy="92" r="50" fill="#8B5A35"/><circle cx="308" cy="92" r="27" fill="#F3A6B5"/>
+        <circle cx="200" cy="200" r="142" fill="#A0683D"/>
+        <ellipse cx="200" cy="268" rx="74" ry="58" fill="#EBC79E"/>
+        <ellipse cx="112" cy="238" rx="24" ry="13" fill="#F48FA0" opacity=".75"/><ellipse cx="288" cy="238" rx="24" ry="13" fill="#F48FA0" opacity=".75"/>
+        <path d="M118 150 L170 168" stroke="#5A3418" stroke-width="10" stroke-linecap="round"/><path d="M282 150 L230 168" stroke="#5A3418" stroke-width="10" stroke-linecap="round"/>
+        <circle cx="146" cy="196" r="22" fill="#2B1A10"/><circle cx="154" cy="187" r="8" fill="#fff"/><circle cx="140" cy="204" r="3.5" fill="#fff"/>
+        <circle cx="254" cy="196" r="22" fill="#2B1A10"/><circle cx="262" cy="187" r="8" fill="#fff"/><circle cx="248" cy="204" r="3.5" fill="#fff"/>
+        <ellipse cx="200" cy="236" rx="23" ry="15" fill="#3A2214"/><ellipse cx="193" cy="231" rx="7" ry="4" fill="#fff" opacity=".6"/>
+        <ellipse cx="200" cy="290" rx="34" ry="28" fill="#7A2033"/><ellipse cx="200" cy="305" rx="18" ry="10" fill="#F27C8E"/>
+        <path d="M178 266 L186 280 L192 266 Z M208 266 L214 280 L222 266 Z" fill="#fff"/>
+        <g class="paw-l"><circle cx="52" cy="300" r="54" fill="#8B5A35"/><ellipse cx="52" cy="312" rx="24" ry="20" fill="#F3C2A0"/><circle cx="26" cy="276" r="9" fill="#F3C2A0"/><circle cx="48" cy="266" r="9" fill="#F3C2A0"/><circle cx="72" cy="272" r="9" fill="#F3C2A0"/></g>
+        <g class="paw-r"><circle cx="348" cy="300" r="54" fill="#8B5A35"/><ellipse cx="348" cy="312" rx="24" ry="20" fill="#F3C2A0"/><circle cx="328" cy="272" r="9" fill="#F3C2A0"/><circle cx="352" cy="266" r="9" fill="#F3C2A0"/><circle cx="374" cy="276" r="9" fill="#F3C2A0"/></g>
+      </svg></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <h3 id="mTitle"></h3>
+    <p id="mSub"></p>
+    <div class="opts" id="mOpts"></div>
+  </div>
+</div>
+
+<script>
+/* ---------- utils ---------- */
+const $=s=>document.querySelector(s);
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd=mulberry32(Date.now()%2147483647);
+const R=(g,a,b)=>a+(b-a)*g();
+const pickOne=(g,arr)=>arr[Math.floor(g()*arr.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const f1=n=>n.toFixed(1);
+const fp=p=>f1(p[0])+' '+f1(p[1]);
+const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+const lerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+const angDist=(a,b)=>{let d=(a-b)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;return Math.abs(d)};
+function smooth(p,closed){
+  if(closed){let d='M'+fp(mid(p[p.length-1],p[0]));for(let i=0;i<p.length;i++)d+='Q'+fp(p[i])+' '+fp(mid(p[i],p[(i+1)%p.length]));return d+'Z'}
+  let d='M'+fp(p[0]);for(let i=1;i<p.length-1;i++)d+='Q'+fp(p[i])+' '+fp(mid(p[i],p[i+1]));return d+'L'+fp(p[p.length-1]);
+}
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let UID=0;
+
+/* ---------- conditions ---------- */
+const COND={
+  adhd:{name:'ADHD',group:'nd',view:'activity',viewName:'Activity map',label:'ADHD pattern',
+    look:'Look for a dimmer glow at the front (top) of the brain, plus extra scattered flickers.',
+    fact:'During focus tasks, ADHD brain maps often show less activity in the frontal "brake" areas. That is an average across many people, not a test.'},
+  autism:{name:'Autism',group:'nd',view:'net',viewName:'Connection map',label:'Autistic pattern',
+    look:'Look for lots of short local links and only a few long purple links running front to back.',
+    fact:'Some studies find more short-range and fewer long-range connections in autistic brains. Different wiring, not broken wiring.'},
+  dyslexia:{name:'Dyslexia',group:'nd',view:'activity',viewName:'Reading map',label:'Dyslexic pattern',
+    look:'Look for a weak glow in the reading spot at the lower left, often with a brighter glow on the right instead.',
+    fact:'Reading leans on a left-side network toward the back of the brain. In dyslexia it tends to be quieter, and the right side often pitches in more.'},
+  stroke:{name:'Stroke',group:'med',view:'scan',viewName:'Brain slice',label:'Stroke',
+    look:'Look for a dark wedge (blocked blood flow) or a red blob (a bleed) on one side.',
+    fact:'Ischemic stroke: a blocked artery starves tissue of oxygen. Hemorrhagic stroke: a vessel bursts and blood leaks into the brain.'},
+  clot:{name:'Clots',group:'med',view:'vessel',viewName:'Blood vessel map',label:'Clot',
+    look:'Look for a dark plug in a red artery, with grey vessels beyond it.',
+    fact:'A clot plugs an artery, so everything downstream loses blood flow. Doctors can dissolve it with medicine or pull it out with a tiny wire.'},
+  ms:{name:'MS',group:'med',view:'scan',viewName:'Brain slice',label:'MS lesions',
+    look:'Look for bright pale spots, often lined up next to the blue ventricles.',
+    fact:'In multiple sclerosis the immune system strips the myelin coating off nerve fibres, leaving bright lesions that often sit beside the ventricles.'},
+  alz:{name:"Alzheimer's",group:'med',view:'scan',viewName:'Brain slice',label:'Shrinkage',
+    look:'Look for a shrunken brain: thicker grooves, a bigger gap to the skull and larger ventricles.',
+    fact:"Alzheimer's slowly kills brain cells, so tissue shrinks and the grooves and fluid spaces widen."},
+  hydro:{name:'Hydrocephalus',group:'med',view:'scan',viewName:'Brain slice',label:'Big ventricles',
+    look:'Look for ballooned blue ventricles (the butterfly in the middle).',
+    fact:"In hydrocephalus, spinal fluid can't drain properly, so the ventricles swell and press on the brain."},
+  tumor:{name:'Tumor',group:'med',view:'scan',viewName:'Brain slice',label:'Tumor',
+    look:'Look for a round purple mass with a pink halo. Big ones push the midline sideways.',
+    fact:'A tumor takes up space. Swelling around it can shove the midline over, which doctors call midline shift.'},
+  epi:{name:'Epilepsy',group:'med',view:'activity',viewName:'Activity map',label:'Seizure hotspot',
+    look:'Look for one big bright hotspot with a zigzag, pulsing as one.',
+    fact:'A seizure is a burst of neurons firing in sync. Normal activity is scattered and out of step.'},
+  pd:{name:"Parkinson's",group:'med',view:'dat',viewName:'Dopamine scan (DaTscan)',label:'Faded tails',
+    look:'Healthy dopamine areas look like two commas. Look for tails that have faded into dots.',
+    fact:"On a DaTscan, healthy dopamine areas look like two commas. Parkinson's loses dopamine cells, so the tails fade into full stops."},
+};
+const ALL=Object.keys(COND);
+
+/* ---------- brain renderer ---------- */
+function base(g,o){
+  const cx=100,cy=122,rx=68*o.scale,ry=88*o.scale;
+  const p1=R(g,0,6.28),p2=R(g,0,6.28),pts=[];
+  for(let i=0;i<120;i++){
+    const t=i/120*Math.PI*2;
+    let k=1+.018*Math.sin(t*17+p1)+.012*Math.sin(t*29+p2);
+    const dt=angDist(t,-Math.PI/2),db=angDist(t,Math.PI/2);
+    k-=.06*Math.exp(-dt*dt/.004)+.045*Math.exp(-db*db/.004);
+    pts.push([cx+Math.cos(t)*rx*k,cy+Math.sin(t)*ry*k]);
+  }
+  const d=smooth(pts,true),tone=o.tone;
+  let s=`<ellipse cx="100" cy="122" rx="79" ry="99" fill="var(--csf)" stroke="var(--skull)" stroke-width="8"/>`;
+  s+=`<path d="${d}" fill="var(--tissue${tone})"/>`;
+  let gy='';
+  const n=24;
+  for(let i=0;i<n;i++){
+    const t=i/n*2*Math.PI+R(g,-.07,.07);
+    if(angDist(t,-Math.PI/2)<.13||angDist(t,Math.PI/2)<.13)continue;
+    const depth=R(g,.14,.26),w=R(g,0,6.28),q=[];
+    for(let j=0;j<=5;j++){const fr=.985-depth*j/5,tt=t+Math.sin(j*1.4+w)*.045;q.push([cx+Math.cos(tt)*rx*fr,cy+Math.sin(tt)*ry*fr])}
+    gy+=`<path d="${smooth(q)}"/>`;
+  }
+  s+=`<g fill="none" stroke="var(--gyri${tone})" stroke-width="${f1(1.7*o.sulc)}" stroke-linecap="round">${gy}`;
+  const ml=(y0,y1)=>{const q=[];for(let j=0;j<=6;j++){const y=y0+(y1-y0)*j/6;const sh=o.shift*Math.sin(Math.PI*((y-cy+ry)/(2*ry)));q.push([cx+sh+Math.sin(j*1.9)*1.3,y])}return `<path d="${smooth(q)}" stroke-width="${f1(2*o.sulc)}"/>`};
+  s+=ml(cy-ry*.97,cy-ry*.42)+ml(cy+ry*.46,cy+ry*.97)+'</g>';
+  const v=o.vent,vx=cx+o.shift,w=9*v,h1=26*(1+(v-1)*.35),h2=30*(1+(v-1)*.35);
+  const vent=sd=>{const x=vx+sd*2;return `M${f1(x)} ${f1(cy-h1)}Q${f1(x+sd*w*2.4)} ${cy} ${f1(x+sd*w*.5)} ${f1(cy+h2)}Q${f1(x+sd*w*.9)} ${cy} ${f1(x)} ${f1(cy-h1)}Z`};
+  s+=`<g fill="var(--vent)" stroke="var(--vent-line)" stroke-width="1.2" opacity="${tone==='-d'?'0':tone?'.55':'1'}"><path d="${vent(-1)}"/><path d="${vent(1)}"/></g>`;
+  return {svg:s,d};
+}
+const inside=(x,y)=>((x-100)/60)**2+((y-122)/80)**2<1;
+function blob(g,c,r,n=14){const q=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,rr=r*(1+R(g,-.18,.18));q.push([c[0]+Math.cos(a)*rr,c[1]+Math.sin(a)*rr])}return smooth(q,true)}
+
+function brain(cid,atyp,s,seed){
+  const g=mulberry32(seed),u='b'+(UID++),C=COND[cid],v=C.view;
+  const o={scale:R(g,.97,1.03),vent:R(g,.85,1.15),sulc:1,shift:0,tone:v==='scan'?'':(v==='dat'?'-d':'-m')};
+  let label=atyp?C.label:'Typical',side=g()<.5?-1:1;
+  if(atyp){
+    if(cid==='alz'){o.scale=1-.15*s;o.vent=1.3+.6*s;o.sulc=1+1.3*s}
+    if(cid==='hydro'){o.vent=1.6+1.1*s}
+    if(cid==='tumor'){o.shift=-side*8*s}
+  }
+  const B=base(g,o);
+  const G=(x,y,r,op,cls,del)=>`<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="url(#g${u})" opacity="${op.toFixed(2)}"${cls?` class="${cls}" style="animation-delay:${del||0}s"`:''}/>`;
+  let ov='';
+  if(cid==='stroke'&&atyp){
+    if(g()<.55){
+      label='Ischemic stroke';
+      const c=[100+side*6,122+R(g,-12,12)],ang=(side>0?0:Math.PI)+R(g,-.5,.5),span=.7+.4*s,q=[c];
+      for(let k=0;k<=8;k++){const a=ang-span/2+span*k/8;q.push([c[0]+Math.cos(a)*95,c[1]+Math.sin(a)*95])}
+      ov+=`<path d="M${q.map(fp).join('L')}Z" fill="var(--infarct)" opacity="${(.32+.5*s).toFixed(2)}"/>`;
+    }else{
+      label='Bleed (hemorrhagic stroke)';
+      const c=[100+side*R(g,22,36),122+R(g,-35,35)],r=7+9*s;
+      ov+=`<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r*1.7)}" fill="var(--edema)" opacity=".6"/><path d="${blob(g,c,r)}" fill="#D62839" opacity="${(.6+.4*s).toFixed(2)}"/>`;
+    }
+  }
+  if(cid==='ms'&&atyp){
+    const n=3+Math.round(4*s);
+    for(let i=0;i<n;i++){
+      const sd=g()<.5?-1:1,x=100+sd*R(g,14,32),y=122+R(g,-38,38),a=Math.atan2(y-122,x-100)*180/Math.PI;
+      ov+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(3.6+2.6*s)}" ry="${f1(2.2+1.3*s)}" transform="rotate(${f1(a)} ${f1(x)} ${f1(y)})" fill="var(--lesion)" stroke="#D29B1E" stroke-width="1.3" opacity="${(.65+.35*s).toFixed(2)}"/>`;
+    }
+  }
+  if(cid==='tumor'&&atyp){
+    const c=[100+side*R(g,24,34),122+R(g,-40,30)],r=7+10*s;
+    ov+=`<path d="${blob(g,c,r*1.8,10)}" fill="var(--edema)" opacity=".6"/><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r)}" fill="var(--mass)" stroke="#6C43A2" stroke-width="2.5"/><circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r*.42)}" fill="#DCCBF2"/>`;
+  }
+  if(cid==='adhd'){
+    const fo=atyp?.95*(1-.62*s):R(g,.85,1),fr=atyp?26*(1-.25*s):26;
+    ov+=G(80+R(g,-3,3),68,fr,fo)+G(120+R(g,-3,3),68,fr,fo);
+    ov+=G(84,176,20,R(g,.5,.65))+G(116,176,20,R(g,.5,.65))+G(100,122,16,R(g,.25,.4));
+    const nf=atyp?3+Math.round(6*s):(g()<.5?1:2);
+    for(let i=0,k=0;i<nf&&k<60;k++){const x=R(g,45,155),y=R(g,55,195);if(!inside(x,y))continue;ov+=G(x,y,R(g,5,8),R(g,.6,.9),'flick',R(g,0,1.6).toFixed(2));i++}
+  }
+  if(cid==='dyslexia'){
+    ov+=G(80,70,18,R(g,.45,.55))+G(120,70,18,R(g,.45,.55));
+    const lo=atyp?.92*(1-.7*s):R(g,.85,1),ro=atyp?.35+.4*s:R(g,.28,.4);
+    ov+=G(62,158,22,lo)+G(138,158,atyp?18+5*s:18,ro);
+  }
+  if(cid==='epi'){
+    for(let i=0,k=0;i<9&&k<80;k++){const x=R(g,45,155),y=R(g,55,195);if(!inside(x,y))continue;ov+=G(x,y,R(g,7,11),R(g,.4,.6),'blink',R(g,0,2.6).toFixed(2));i++}
+    if(atyp){
+      const c=[100+side*R(g,22,34),R(g,75,170)],r=16+12*s;
+      ov+=G(c[0],c[1],r,.55+.45*s,'sync',0)+G(c[0]+R(g,-8,8),c[1]+R(g,-8,8),r*.6,.8,'sync',0);
+      const q=[];for(let j=0;j<=6;j++)q.push([c[0]-r*.8+r*1.6*j/6,c[1]+(j%2?-1:1)*r*.32]);
+      ov+=`<polyline points="${q.map(p=>f1(p[0])+','+f1(p[1])).join(' ')}" fill="none" stroke="#FFFBE0" stroke-width="2.2" stroke-linejoin="round" opacity="${(.55+.45*s).toFixed(2)}" class="sync"/>`;
+    }
+  }
+  if(cid==='autism'){
+    const nodes=[];
+    for(let k=0;k<400&&nodes.length<16;k++){const x=R(g,44,156),y=R(g,50,196);if(!inside(x,y))continue;if(nodes.some(n=>Math.hypot(n[0]-x,n[1]-y)<22))continue;nodes.push([x,y])}
+    const kk=atyp?2+Math.round(1.6*s):2,seen=new Set();let loc='',lng='';
+    nodes.forEach((n,i)=>{
+      nodes.map((m,j)=>[j,Math.hypot(m[0]-n[0],m[1]-n[1])]).filter(e=>e[0]!==i).sort((a,b)=>a[1]-b[1]).slice(0,kk).forEach(([j])=>{
+        const key=Math.min(i,j)+'-'+Math.max(i,j);if(seen.has(key))return;seen.add(key);
+        loc+=`<line x1="${f1(n[0])}" y1="${f1(n[1])}" x2="${f1(nodes[j][0])}" y2="${f1(nodes[j][1])}"/>`;
+      });
+    });
+    const front=nodes.filter(n=>n[1]<100),back=nodes.filter(n=>n[1]>148);
+    const L=atyp?Math.max(0,Math.round(5-4.6*s)):5+(g()<.5?1:0);
+    for(let i=0;i<L&&front.length&&back.length;i++){
+      const a=pickOne(g,front),b=pickOne(g,back),bow=(a[0]+b[0])/2<100?-1:1;
+      lng+=`<path d="M${fp(a)}Q${f1(100+bow*R(g,30,55))} 122 ${fp(b)}"/>`;
+    }
+    ov+=`<g stroke="var(--link)" stroke-width="1.6" opacity=".85">${loc}</g><g fill="none" stroke="var(--link-long)" stroke-width="2.4" stroke-linecap="round">${lng}</g>`;
+    ov+=nodes.map(n=>`<circle cx="${f1(n[0])}" cy="${f1(n[1])}" r="3.4" fill="#fff" stroke="var(--link)" stroke-width="1.6"/>`).join('');
+  }
+  if(cid==='pd'){
+    const ta=atyp?1-.92*s:R(g,.85,1),tb=atyp?1-.5*s:R(g,.85,1),ho=atyp?1-.2*s:1;
+    const L=side<0?ta:tb,Rt=side<0?tb:ta;
+    ov+=`<g fill="url(#d${u})"><circle cx="86" cy="112" r="10" opacity="${ho.toFixed(2)}"/><circle cx="114" cy="112" r="10" opacity="${ho.toFixed(2)}"/>
+      <ellipse cx="79" cy="134" rx="6.5" ry="16" transform="rotate(22 79 134)" opacity="${L.toFixed(2)}"/><ellipse cx="121" cy="134" rx="6.5" ry="16" transform="rotate(-22 121 134)" opacity="${Rt.toFixed(2)}"/></g>`;
+  }
+  if(cid==='clot'){
+    const O=[100,134],J=()=>R(g,-4,4);
+    const mains=[[[93+J(),42+J()],[96,92]],[[107+J(),42+J()],[104,92]],[[38+J(),110+J()],[66,140]],[[162+J(),110+J()],[134,140]],[[72+J(),196+J()],[86,170]],[[128+J(),196+J()],[114,170]]];
+    const b=atyp?Math.floor(g()*6):-1,ct=.42;
+    let red='',dead='',terr='',clot='';
+    const qa=(p0,c,p1)=>`M${fp(p0)}Q${fp(c)} ${fp(p1)}`;
+    mains.forEach(([p1,c],i)=>{
+      const subs=[];
+      [[.6,1],[1,1],[1,-1]].forEach(([t,sg])=>{
+        const a=lerp(lerp(O,c,t),lerp(c,p1,t),t),dir=Math.atan2(a[1]-122,a[0]-100)+sg*R(g,.35,.7),len=R(g,14,22);
+        subs.push(`M${fp(a)}L${fp([a[0]+Math.cos(dir)*len,a[1]+Math.sin(dir)*len])}`);
+      });
+      if(i===b){
+        const P01=lerp(O,c,ct),P12=lerp(c,p1,ct),M=lerp(P01,P12,ct);
+        red+=`<path d="${qa(O,P01,M)}" stroke-width="3.2"/>`;
+        dead+=`<path d="${qa(M,P12,p1)}" stroke-width="3.2"/>`+subs.map(d=>`<path d="${d}" stroke-width="1.8"/>`).join('');
+        terr=`<circle cx="${f1(p1[0]*.8+20)}" cy="${f1(p1[1]*.8+24.4)}" r="34" fill="var(--infarct)" opacity="${(.12+.2*s).toFixed(2)}"/>`;
+        clot=`<circle cx="${f1(M[0])}" cy="${f1(M[1])}" r="${f1(3+2.6*s)}" fill="#4A0E1C" stroke="#22060C" stroke-width="1"/>`;
+      }else{
+        red+=`<path d="${qa(O,c,p1)}" stroke-width="3.2"/>`+subs.map(d=>`<path d="${d}" stroke-width="1.8"/>`).join('');
+      }
+    });
+    ov+=terr+`<g fill="none" stroke="var(--vessel)" stroke-linecap="round">${red}<circle cx="100" cy="134" r="6" stroke-width="2.2"/></g>`;
+    ov+=`<g fill="none" stroke="var(--vessel-dead)" stroke-linecap="round"${s>.7?' stroke-dasharray="4 3"':''}>${dead}</g>`+clot;
+  }
+  const rot=f1(R(g,-6,6));
+  const svg=`<svg viewBox="0 0 200 240" role="img" aria-label="Brain picture"><defs><clipPath id="c${u}"><path d="${B.d}"/></clipPath>
+<radialGradient id="g${u}"><stop offset="0" stop-color="#FFF4B0"/><stop offset=".35" stop-color="#FFC93C"/><stop offset=".7" stop-color="#FF7A3D" stop-opacity=".55"/><stop offset="1" stop-color="#FF4D4D" stop-opacity="0"/></radialGradient>
+<radialGradient id="d${u}"><stop offset="0" stop-color="#FFF6B8"/><stop offset=".5" stop-color="#FFB23C"/><stop offset="1" stop-color="#FF5A3C" stop-opacity=".2"/></radialGradient></defs>
+<g transform="rotate(${rot} 100 122)">${B.svg}<g clip-path="url(#c${u})">${ov}</g></g></svg>`;
+  return {svg,label};
+}
+
+/* ---------- memory shapes ---------- */
+const SHAPES=['circle','triangle','square','star','diamond','heart'];
+const COLORS={blue:'#3D6CF5',green:'#1FBF75',coral:'#FF6B5A',yellow:'#FFB21E',purple:'#8B5CF6'};
+function shapeSVG(it){
+  const c=COLORS[it.color],m={
+    circle:`<circle cx="50" cy="50" r="36"/>`,
+    triangle:`<path d="M50 12 L88 84 L12 84 Z" stroke-linejoin="round"/>`,
+    square:`<rect x="16" y="16" width="68" height="68" rx="14"/>`,
+    star:`<path d="M50 8 L61 38 L93 39 L68 59 L77 90 L50 72 L23 90 L32 59 L7 39 L39 38 Z" stroke-linejoin="round"/>`,
+    diamond:`<path d="M50 8 L88 50 L50 92 L12 50 Z" stroke-linejoin="round"/>`,
+    heart:`<path d="M50 86 C20 64 8 46 14 30 C20 14 42 12 50 30 C58 12 80 14 86 30 C92 46 80 64 50 86 Z"/>`}[it.shape];
+  return `<svg viewBox="0 0 100 100" role="img" aria-label="${it.color} ${it.shape}"><g fill="${c}" stroke="${c}" stroke-width="4">${m}</g></svg>`;
+}
+const randItem=(not=[])=>{let it;do{it={shape:pickOne(rnd,SHAPES),color:pickOne(rnd,Object.keys(COLORS))}}while(not.some(n=>n.shape===it.shape&&n.color===it.color));return it};
+const same=(a,b)=>a&&b&&a.shape===b.shape&&a.color===b.color;
+
+/* ---------- levels ---------- */
+const LEVELS=[
+  {name:'Warm-up',n:2,rounds:6,time:9,s:1,go:{min:2.4,max:4,win:1.3,stroop:0},cats:false,dogs:false,mem:null,trick:0,
+    rules:[['2 brains. Tap the one that is NOT neurotypical.',0],['The round button: tap it on TAP!, leave it alone on DON’T TAP.',1],['Wrong brain, running out of time or tapping DON’T TAP costs a heart.',0]]},
+  {name:'Busy brain',n:3,rounds:6,time:8,s:.8,go:{min:2.1,max:3.5,win:1.15,stroop:0},cats:true,dogs:false,mem:null,trick:0,
+    rules:[['3 brains and less time.',0],['Cats will pop up. Count them. We’ll ask at the end of the level.',1]]},
+  {name:'Trick mode',n:4,rounds:6,time:7,s:.62,go:{min:1.8,max:3,win:1,stroop:.35},cats:true,dogs:false,mem:{show:1,ask:4},trick:.3,
+    rules:[['4 brains, less time again.',0],['Remember the shape we flash. We’ll ask 4 rounds later.',1],['Some rounds flip: then you tap the one TYPICAL brain.',1],['The button can lie with its colour. Obey the word, not the colour.',1]]},
+  {name:'Brain blitz',n:4,rounds:7,time:5.5,s:.48,go:{min:1.4,max:2.6,win:.85,stroop:.45},cats:true,dogs:true,mem:{show:1,ask:5,decoy:3},trick:.35,
+    rules:[['Fastest timer and subtler brains.',0],['Dogs sneak in too. Only count the cats.',1],['One shape will say “Ignore this”. Don’t fall for it.',1]]},
+];
+
+/* ---------- state ---------- */
+const S={},T={};
+const screens=['home','intro','level','game','end'];
+function show(id){screens.forEach(s=>$('#'+s).hidden=s!==id);window.scrollTo(0,0)}
+const heartSVG=`<svg viewBox="0 0 24 24"><path d="M12 21C5 16 2 12.5 2 8.6 2 5.5 4.4 3 7.4 3c1.9 0 3.6 1 4.6 2.6C13 4 14.7 3 16.6 3 19.6 3 22 5.5 22 8.6 22 12.5 19 16 12 21Z" fill="var(--stop)"/></svg>`;
+
+/* ---------- home ---------- */
+function bestOf(id){return +(store.get('obo-best-'+id)||0)}
+function buildHome(){
+  $('#heroBrain').innerHTML=brain('adhd',false,1,7).svg;
+  const mk=id=>{const b=document.createElement('button');b.type='button';b.className='chip';
+    const best=bestOf(id);
+    b.innerHTML=brain(id,true,1,11+id.length).svg+`<span><b>${COND[id].name}</b><small>${best?'Best '+best.toLocaleString():COND[id].viewName}</small></span>`;
+    b.onclick=()=>openIntro(id);return b};
+  $('#gridNd').replaceChildren(...ALL.filter(k=>COND[k].group==='nd').map(mk));
+  $('#gridMed').replaceChildren(...ALL.filter(k=>COND[k].group==='med').map(mk));
+  $('#mixArt').innerHTML=brain('clot',true,1,5).svg.replace('<svg','<svg style="width:44px;height:53px"');
+  const bm=bestOf('mix');if(bm)$('#best-mix').textContent='Every round is a different condition · Best '+bm.toLocaleString();
+  $('#mixBtn').onclick=()=>openIntro('mix');
+}
+
+/* ---------- intro ---------- */
+function openIntro(sec){
+  S.sec=sec;
+  if(sec==='mix'){
+    $('#introView').textContent='All maps';$('#introName').textContent='Mixed bag';
+    $('#introLook').textContent='Every round is a random condition. The little label above the brains tells you which map you’re looking at.';
+    const picks=shuffle(ALL.slice()).slice(0,2);
+    $('#introCompare').innerHTML=picks.map(id=>`<figure>${brain(id,true,1,rnd()*1e6|0).svg}<figcaption>${COND[id].name}</figcaption></figure>`).join('');
+    $('#introNote').textContent='Tip: play a few single sections first so you know what each map’s tell looks like.';
+  }else{
+    const C=COND[sec];
+    $('#introView').textContent=C.viewName;$('#introName').textContent=C.name;$('#introLook').textContent=C.look;
+    const sd=rnd()*1e6|0;
+    $('#introCompare').innerHTML=`<figure>${brain(sec,false,1,sd).svg}<figcaption>Typical</figcaption></figure><figure>${brain(sec,true,1,sd).svg}<figcaption>${C.label}</figcaption></figure>`;
+    $('#introNote').textContent=C.group==='nd'
+      ?'These maps exaggerate small average differences from research. Real neurodivergent brains can’t be spotted by eye, and different isn’t worse.'
+      :'Cartoon version of what doctors look for. Real scans are much harder to read.';
+  }
+  show('intro');
+}
+
+/* ---------- game flow ---------- */
+function newGame(){
+  S.gid=(S.gid||0)+1;Object.assign(S,{lvl:0,hearts:4,score:0,streak:0,bestStreak:0,right:0,total:0,seen:new Set(),dead:false});
+  levelCard();
+}
+function levelCard(){
+  const L=LEVELS[S.lvl];
+  $('#lvlEyebrow').textContent=`Level ${S.lvl+1} of ${LEVELS.length} · ${S.sec==='mix'?'Mixed bag':COND[S.sec].name}`;
+  $('#lvlName').textContent=L.name;
+  $('#lvlStats').innerHTML=[[L.n,'brains'],[L.time+'s','per round'],[L.rounds,'rounds'],[S.hearts,'hearts']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#lvlRules').innerHTML=L.rules.map(([t,n])=>`<li class="${n?'new':''}">${t}</li>`).join('');
+  show('level');
+  setTimeout(()=>$('#lvlGo').focus(),50);
+}
+function startLevel(){
+  Object.assign(S,{round:1,cats:0,mem:null,decoy:null});
+  show('game');hud();startRound();
+}
+function hud(){
+  const L=LEVELS[S.lvl];
+  $('#hearts').innerHTML=Array.from({length:5},(_,i)=>heartSVG.replace('<svg',`<svg class="${i<S.hearts?'':'lost'}"`)).join('');
+  $('#hudLvl').textContent=`Lv ${S.lvl+1} · ${Math.min(S.round,L.rounds)}/${L.rounds}`;
+  $('#hudScore').textContent=S.score.toLocaleString();
+  const m=mult();$('#hudStreak').hidden=m===1;$('#hudStreak').textContent=`×${m} streak`;
+}
+const mult=()=>1+Math.floor(S.streak/3)*.5;
+
+async function startRound(){
+  const L=LEVELS[S.lvl];
+  const board=$('#board');board.replaceChildren();board.className='board n'+L.n;board.style.setProperty('--n',L.n);
+  $('#timer').classList.remove('low');$('#timerFill').style.transform='scaleX(1)';
+  if(L.mem&&S.round===L.mem.show){S.mem=randItem();await flashMemo(S.mem,false)}
+  if(L.mem&&L.mem.decoy&&S.round===L.mem.decoy){S.decoy=randItem([S.mem]);await flashMemo(S.decoy,true)}
+  if(S.dead||$('#game').hidden)return;
+  const cid=S.sec==='mix'?pickOne(rnd,ALL):S.sec;S.cid=cid;S.seen.add(cid);
+  const trick=rnd()<L.trick;S.odd=Math.floor(rnd()*L.n);S.labels=[];
+  const p=$('#prompt');p.classList.toggle('trick',trick);
+  p.textContent=trick?'Trick! Which brain IS neurotypical?':'Which brain is NOT neurotypical?';
+  $('#viewtag').textContent=`${COND[cid].viewName} · ${COND[cid].name}`;
+  for(let i=0;i<L.n;i++){
+    const atyp=trick?i!==S.odd:i===S.odd;
+    const s=Math.min(1,Math.max(.35,L.s+R(rnd,-.08,.08)));
+    const b=brain(cid,atyp,s,rnd()*1e9|0);S.labels.push(b.label);
+    const el=document.createElement('button');el.type='button';el.className='brain';el.style.animationDelay=i*.05+'s';
+    el.setAttribute('aria-label','Brain '+(i+1));
+    el.innerHTML=`<span class="num">${i+1}</span>`+b.svg;el.onclick=()=>pick(i);board.append(el);
+  }
+  $('#fact').className='fact';$('#fact').innerHTML=trick?'Flipped round: tap the one <b>typical</b> brain.':'Pick a brain. Keys 1–4 work too.';
+  hud();
+  S.active=true;S.dur=(L.time-.25*(S.round-1))*1000;S.tEnd=performance.now()+S.dur;
+  startAmbient();requestAnimationFrame(tick);
+}
+function tick(){
+  if(!S.active)return;
+  const left=S.tEnd-performance.now(),fr=Math.max(0,left/S.dur);
+  $('#timerFill').style.transform=`scaleX(${fr})`;$('#timer').classList.toggle('low',fr<.3);
+  if(left<=0){resolve(-1);return}
+  requestAnimationFrame(tick);
+}
+function pick(i){if(S.active)resolve(i)}
+function resolve(i){
+  S.active=false;S.total++;
+  const ok=i===S.odd,fr=Math.max(0,(S.tEnd-performance.now())/S.dur);
+  const cards=[...$('#board').children];$('#board').classList.add('done');
+  cards.forEach((c,k)=>{const t=document.createElement('span');t.className='tag';t.textContent=S.labels[k];c.append(t)});
+  cards[S.odd].classList.add('odd');
+  const C=COND[S.cid],fact=$('#fact');
+  if(ok){
+    S.right++;S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);
+    const pts=Math.round((100+fr*100)*mult());S.score+=pts;floatAt(cards[i],'+'+pts);
+    fact.className='fact ok';fact.innerHTML=`<b>Nice.</b> ${C.fact}`;
+  }else{
+    S.streak=0;
+    if(i>=0)cards[i].classList.add('wrong');
+    fact.className='fact bad';fact.innerHTML=`<b>${i<0?'Too slow!':'Not that one.'}</b> ${C.fact}`;
+    loseHeart(i<0?cards[S.odd]:cards[i]);
+  }
+  hud();
+  if(!S.dead){const gid=S.gid;setTimeout(()=>{if(gid===S.gid)afterRound()},1800)}
+}
+function loseHeart(el){
+  S.hearts--;S.streak=0;hud();
+  const hs=$('#hearts').children;if(hs[S.hearts])hs[S.hearts].classList.add('pop');
+  if(el)floatAt(el,'−♥',true);
+  if(S.hearts<=0&&!S.dead){S.dead=true;S.active=false;stopAmbient();setTimeout(()=>finish(false),1100)}
+}
+async function afterRound(){
+  if(S.dead)return;
+  const L=LEVELS[S.lvl],done=S.round;S.round++;
+  if(L.mem&&done===L.mem.ask){stopAmbient();await askMemory();if(S.dead)return}
+  if(S.round>L.rounds){
+    stopAmbient();
+    if(L.cats){await askCats();if(S.dead)return}
+    if(S.lvl===LEVELS.length-1){finish(true);return}
+    S.lvl++;S.hearts=Math.min(5,S.hearts+1);levelCard();
+  }else startRound();
+}
+
+/* ---------- signal pad (go / no-go) ---------- */
+const pad=$('#pad'),padmsg=$('#padmsg');
+function startAmbient(){
+  if(S.ambient)return;S.ambient=true;
+  schedulePad(true);if(LEVELS[S.lvl].cats)scheduleCat();
+}
+function stopAmbient(){
+  S.ambient=false;clearTimeout(T.pad);clearTimeout(T.sig);clearTimeout(T.cat);S.sig=null;
+  pad.className='pad idle';pad.textContent='wait…';padmsg.textContent='';
+  document.querySelectorAll('.critter').forEach(c=>c.remove());
+}
+function schedulePad(first){
+  clearTimeout(T.pad);const g=LEVELS[S.lvl].go;
+  T.pad=setTimeout(fireSignal,(first?R(rnd,.7,1.6):R(rnd,g.min,g.max))*1000);
+}
+function fireSignal(){
+  if(!S.ambient)return;
+  const g=LEVELS[S.lvl].go,go=rnd()>.36,swap=rnd()<g.stroop;
+  S.sig={go};pad.innerHTML=go?'TAP!':'DON’T<br>TAP';pad.className='pad '+((go!==swap)?'go':'stop');
+  T.sig=setTimeout(endSignal,g.win*1000);
+}
+function clearSig(){S.sig=null;pad.className='pad idle';pad.textContent='wait…'}
+function endSignal(){
+  if(S.sig&&S.sig.go){S.score=Math.max(0,S.score-50);S.streak=0;padSay('Missed it −50',true);hud()}
+  clearSig();schedulePad();
+}
+function padSay(t,bad){padmsg.textContent=t;padmsg.className='padmsg '+(bad?'bad':'ok');clearTimeout(T.msg);T.msg=setTimeout(()=>padmsg.textContent='',1100)}
+function tapPad(){
+  if(!S.ambient||S.dead)return;
+  if(S.sig){
+    clearTimeout(T.sig);
+    if(S.sig.go){S.score+=25;padSay('Nice +25');floatAt(pad,'+25');hud()}
+    else{padSay('Gotcha! That said DON’T',true);loseHeart(pad)}
+    clearSig();if(!S.dead)schedulePad();
+  }else{S.score=Math.max(0,S.score-10);padSay('Too early −10',true);hud()}
+}
+pad.addEventListener('pointerdown',e=>{e.preventDefault();tapPad()});
+pad.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();tapPad()}});
+
+/* ---------- cats ---------- */
+function scheduleCat(){clearTimeout(T.cat);T.cat=setTimeout(spawnCat,R(rnd,2.4,5)*1000)}
+function spawnCat(){
+  if(!S.ambient)return;
+  const L=LEVELS[S.lvl],dog=L.dogs&&rnd()<.35,el=document.createElement('div');
+  el.className='critter';el.textContent=dog?'\u{1F436}':'\u{1F431}';el.setAttribute('aria-hidden','true');
+  el.style.left=R(rnd,0,86)+'%';el.style.top=R(rnd,0,70)+'%';
+  $('#stage').append(el);if(!dog)S.cats++;
+  setTimeout(()=>el.remove(),1150);scheduleCat();
+}
+
+/* ---------- memory ---------- */
+function flashMemo(it,decoy){
+  return new Promise(res=>{
+    const m=document.createElement('div');m.className='memo'+(decoy?' decoy':'');
+    m.innerHTML=`<div><h3>${decoy?'Ignore this one!':'Remember this!'}</h3>${shapeSVG(it)}</div>`;
+    $('#prompt').classList.remove('trick');$('#prompt').textContent=decoy?'Don’t remember this…':'Memorise it…';$('#viewtag').textContent='';
+    $('#stage').append(m);setTimeout(()=>{m.remove();res()},1700);
+  });
+}
+function ask(title,sub,opts,correctIdx){
+  return new Promise(res=>{
+    $('#mTitle').textContent=title;$('#mSub').textContent=sub;
+    const box=$('#mOpts');box.className='opts';
+    box.replaceChildren(...opts.map((h,i)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.innerHTML=h;
+      b.onclick=()=>{box.classList.add('done');const ok=i===correctIdx;box.children[correctIdx].classList.add('right');if(!ok)b.classList.add('nope');
+        S.modalPick=null;setTimeout(()=>{$('#modal').hidden=true;res(ok)},950)};return b}));
+    S.modalPick=i=>box.children[i]&&box.children[i].click();
+    $('#modal').hidden=false;setTimeout(()=>box.children[0].focus(),30);
+  });
+}
+async function askMemory(){
+  const t=S.mem,pool=[t];if(S.decoy)pool.push(S.decoy);
+  while(pool.length<4){
+    const r=rnd(),it=r<.4?{shape:t.shape,color:pickOne(rnd,Object.keys(COLORS))}:r<.8?{shape:pickOne(rnd,SHAPES),color:t.color}:randItem();
+    if(!pool.some(p=>same(p,it)))pool.push(it);
+  }
+  shuffle(pool);
+  const ok=await ask('What did we ask you to remember?',S.decoy?'Careful, one of these was the “ignore” shape.':'Pick the shape from a few rounds ago.',pool.map(shapeSVG),pool.findIndex(p=>same(p,t)));
+  if(ok){S.score+=150;padSay('Memory +150');hud()}else loseHeart(null);
+}
+async function askCats(){
+  const n=S.cats,set=new Set([n]);
+  while(set.size<4){const v=n+pickOne(rnd,[-2,-1,1,2,3]);if(v>=0)set.add(v)}
+  const opts=shuffle([...set]);
+  const ok=await ask('How many cats did you see this level?',LEVELS[S.lvl].dogs?'Only cats. Dogs don’t count.':'Every cat that popped up, all level long.',opts.map(String),opts.indexOf(n));
+  if(ok){S.score+=150;hud()}else loseHeart(null);
+}
+
+/* ---------- end ---------- */
+function finish(won){
+  stopAmbient();$('#modal').hidden=true;
+  const key='obo-best-'+S.sec,prev=bestOf(S.sec),isBest=S.score>prev;if(isBest)store.set(key,S.score);
+  $('#endEyebrow').textContent=(S.sec==='mix'?'Mixed bag':COND[S.sec].name)+(isBest?' · New best!':'');
+  $('#endTitle').textContent=won?'Brain blitz cleared!':`Out of hearts on level ${S.lvl+1}`;
+  const acc=S.total?Math.round(S.right/S.total*100):0;
+  $('#endStats').innerHTML=[[S.score.toLocaleString(),'score'],[acc+'%','brains right'],[S.bestStreak,'best streak'],[Math.max(prev,S.score).toLocaleString(),'best score']].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#endLearned').innerHTML=[...S.seen].map(id=>`<p><b>${COND[id].name}.</b> ${COND[id].fact}</p>`).join('')||'<p>Play a round to see facts here.</p>';
+  show('end');
+}
+
+/* ---------- floaters ---------- */
+function floatAt(el,txt,bad){
+  const r=el.getBoundingClientRect(),f=document.createElement('div');
+  f.className='float'+(bad?' bad':'');f.textContent=txt;f.style.left=(r.left+r.width/2-16)+'px';f.style.top=(r.top+r.height*.3)+'px';
+  document.body.append(f);setTimeout(()=>f.remove(),1000);
+}
+
+/* ---------- deep dive: question bank ----------
+   each answer: [name, popularity (our estimate of how many players in 100 would say it), "alias|alias"] */
+const DIVE={
+ sun:{name:'Forest trail',level:'Easy',qs:[
+  {q:'Name a lobe of the brain.',a:[['Frontal',42],['Temporal',22],['Occipital',16],['Parietal',15],['Insular',3,'insula|island of reil'],['Limbic',2]]},
+  {q:'Name a neurotransmitter.',a:[['Dopamine',38],['Serotonin',28,'5ht|5 hydroxytryptamine'],['Acetylcholine',7,'ach'],['GABA',8,'gamma aminobutyric acid'],['Glutamate',6,'glutamic acid'],['Norepinephrine',5,'noradrenaline'],['Epinephrine',3,'adrenaline'],['Endorphins',2,'endorphin|beta endorphin'],['Histamine',1],['Glycine',1],['Oxytocin',1],['Adenosine',.3],['Substance P',.4],['Nitric oxide',.3],['Anandamide',.3],['ATP',.2,'adenosine triphosphate']]},
+  {q:'Name a part of a neuron.',a:[['Axon',32],['Dendrite',28],['Cell body',15,'soma|perikaryon'],['Myelin sheath',9,'myelin'],['Axon terminal',5,'synaptic terminal|terminal bouton|bouton|synaptic knob|terminal button'],['Nucleus',4],['Node of Ranvier',3,'ranvier'],['Axon hillock',2,'hillock|axon initial segment|initial segment'],['Dendritic spine',1,'spine'],['Synapse',1]]},
+  {q:'Name a part of the brainstem.',a:[['Medulla oblongata',45,'medulla'],['Pons',38],['Midbrain',14,'mesencephalon'],['Tectum',1],['Tegmentum',1],['Reticular formation',.8],['Cerebral peduncles',.6,'cerebral peduncle|crus cerebri'],['Colliculi',.5,'superior colliculus|inferior colliculus|colliculus']]},
+  {q:'Name a type of glial cell.',a:[['Astrocyte',42],['Oligodendrocyte',20],['Microglia',20,'microglial cell'],['Schwann cell',12,'schwann'],['Ependymal cell',3,'ependymal|ependymocyte'],['Satellite glia',1,'satellite cell'],['Radial glia',1,'radial glial cell'],['Bergmann glia',.4,'bergmann'],['Müller glia',.4,'muller cell|muller'],['NG2 glia',.3,'opc|oligodendrocyte precursor cell|polydendrocyte']]},
+  {q:'Name a part of the ear that helps turn sound or balance into signals for the brain.',a:[['Cochlea',42],['Semicircular canals',20,'semicircular canal'],['Hair cells',10,'hair cell|stereocilia'],['Organ of Corti',8,'corti'],['Eardrum',6,'tympanic membrane'],['Utricle',3],['Saccule',3],['Basilar membrane',3],['Vestibule',2],['Spiral ganglion',1],['Otoliths',.5,'otolith|otoconia|ear stones'],['Cupula',.5]]},
+ ]},
+ mid:{name:'Cave crawl',level:'Medium',qs:[
+  {q:'Name a cranial nerve.',a:[['Optic',24,'cn ii|cn2'],['Vagus',20,'cn x|cn10'],['Olfactory',15,'cn i|cn1'],['Trigeminal',10,'cn v|cn5'],['Facial',10,'cn vii|cn7'],['Oculomotor',6,'cn iii|cn3'],['Vestibulocochlear',5,'auditory|acoustic|statoacoustic|cn viii|cn8'],['Glossopharyngeal',3,'cn ix|cn9'],['Hypoglossal',3,'cn xii|cn12'],['Trochlear',1.5,'cn iv|cn4'],['Abducens',1.5,'abducent|cn vi|cn6'],['Accessory',1,'spinal accessory|cn xi|cn11'],['Terminal nerve',.1,'cranial nerve zero|nervus terminalis|cn0|cn 0']]},
+  {q:'Name a part of the limbic system.',a:[['Hippocampus',38],['Amygdala',34],['Hypothalamus',8],['Cingulate gyrus',5,'cingulate|cingulate cortex'],['Thalamus',4],['Fornix',3],['Mammillary bodies',2,'mammillary body|mamillary'],['Parahippocampal gyrus',1.5,'parahippocampal'],['Entorhinal cortex',1.5,'entorhinal'],['Septal nuclei',1,'septum|septal area'],['Nucleus accumbens',1,'accumbens'],['Dentate gyrus',.6,'dentate'],['Olfactory bulb',.6],['Indusium griseum',.1]]},
+  {q:'Name a structure in the basal ganglia.',a:[['Caudate nucleus',24,'caudate'],['Putamen',20],['Globus pallidus',20,'pallidum|gpi|gpe'],['Substantia nigra',15,'nigra'],['Subthalamic nucleus',10,'subthalamic|stn'],['Striatum',6,'corpus striatum|dorsal striatum|neostriatum'],['Nucleus accumbens',3,'accumbens|ventral striatum'],['Lentiform nucleus',1,'lentiform|lenticular nucleus'],['Ventral pallidum',.5],['Claustrum',.4]]},
+  {q:'Name a famous neuroscientist or neurologist (surname is fine).',a:[['Freud',14,'sigmund freud'],['Cajal',14,'ramon y cajal|santiago ramon y cajal'],['Broca',13,'paul broca'],['Oliver Sacks',10,'sacks'],['Golgi',8,'camillo golgi'],['Wernicke',7,'carl wernicke'],['Penfield',5,'wilder penfield'],['Alzheimer',3,'alois alzheimer'],['Kandel',3,'eric kandel'],['Sherrington',3,'charles sherrington'],['Hodgkin',3,'alan hodgkin'],['Huxley',2,'andrew huxley'],['Parkinson',2,'james parkinson'],['Ramachandran',1.5,'vs ramachandran|vilayanur ramachandran'],['Charcot',1.5,'jean martin charcot'],['Hubel',1.5,'david hubel'],['Wiesel',1,'torsten wiesel'],['Sperry',1,'roger sperry'],['Hebb',1,'donald hebb'],['Brenda Milner',.5,'milner'],['Otto Loewi',.5,'loewi'],['Tourette',.5,'gilles de la tourette'],['Huntington',.5,'george huntington'],['Lashley',.3,'karl lashley'],['Levi-Montalcini',.3,'rita levi montalcini|levi montalcini']]},
+  {q:'Name a stop on the visual pathway after the eye.',a:[['Optic nerve',36],['Optic chiasm',24,'chiasm|chiasma|optic chiasma'],['Primary visual cortex',12,'v1|striate cortex|visual cortex|occipital cortex'],['Lateral geniculate nucleus',10,'lgn|lateral geniculate'],['Optic tract',8],['Optic radiation',5,'geniculocalcarine|visual radiation'],['Superior colliculus',2],["Meyer's loop",.6,'meyer loop'],['Pulvinar',.5],['Pretectal nucleus',.5,'pretectum|pretectal'],['Suprachiasmatic nucleus',.4,'scn|suprachiasmatic'],['Extrastriate areas',.3,'v2|v3|v4|v5|mt|area mt|extrastriate']]},
+  {q:'Name an ion that flows through channels when neurons fire or signal.',a:[['Sodium',45,'na'],['Potassium',38,'k'],['Calcium',12,'ca|ca2'],['Chloride',5,'cl'],['Protons',.2,'hydrogen|hydrogen ion|h|proton']]},
+  {q:'Name a type of brain wave you can see on an EEG.',a:[['Alpha',35],['Beta',25],['Theta',15],['Delta',15],['Gamma',8],['Mu rhythm',.6,'mu'],['Sleep spindles',.6,'spindle|sigma'],['K-complex',.4,'k complex'],['Sharp-wave ripples',.3,'ripple|sharp wave ripple'],['Infraslow',.1,'infra slow']]},
+ ]},
+ deep:{name:'Core run',level:'Hard',qs:[
+  {q:'Name a reflex, sign or test from a neurological exam.',a:[['Knee jerk',38,'patellar reflex|patellar|knee reflex'],['Babinski sign',18,'babinski|plantar reflex|plantar response'],['Romberg test',9,'romberg'],['Pupillary light reflex',8,'pupil reflex|light reflex|pupillary reflex'],['Ankle jerk',5,'achilles reflex|ankle reflex|achilles'],['Finger-nose test',4,'finger to nose|finger nose'],['Biceps reflex',4,'biceps'],['Gag reflex',3,'gag'],['Triceps reflex',2,'triceps'],['Corneal reflex',2,'corneal|blink reflex'],['Hoffmann sign',2,'hoffmann|hoffman'],['Pronator drift',1,'pronator'],['Clonus',1,'ankle clonus'],['Kernig sign',.8,'kernig'],['Brudzinski sign',.8,'brudzinski'],['Brachioradialis reflex',.6,'supinator reflex|brachioradialis'],['Heel-shin test',.6,'heel to shin|heel shin'],["Doll's eyes",.5,'oculocephalic|doll eye'],['Rinne test',.5,'rinne'],['Weber test',.5,'weber'],['Glabellar tap',.4,'myerson sign|glabellar'],['Jaw jerk',.4,'jaw reflex|masseter reflex'],['Dix-Hallpike',.3,'dix hallpike|hallpike']]},
+  {q:'Name a type of aphasia.',a:[["Broca's",44,'broca|expressive|nonfluent|non fluent|motor'],["Wernicke's",38,'wernicke|receptive|fluent|sensory'],['Global',8],['Conduction',4],['Anomic',3,'anomia|nominal|amnesic'],['Transcortical motor',.8],['Transcortical sensory',.8],['Primary progressive',.6,'ppa'],['Mixed transcortical',.3,'isolation'],['Subcortical',.3,'thalamic']]},
+  {q:'Name a neurotransmitter receptor.',a:[['NMDA',24],['AMPA',15],['GABA-A',14,'gabaa|gaba a'],['Nicotinic',10,'nachr|nicotinic acetylcholine'],['Muscarinic',8,'machr'],['D2',6,'dopamine d2'],['5-HT2A',4,'5ht2a|serotonin 2a'],['Mu opioid',4,'mu|opioid|mor'],['D1',3,'dopamine d1'],['CB1',3,'cannabinoid'],['GABA-B',3,'gabab|gaba b'],['Kainate',2],['mGluR',2,'metabotropic glutamate'],['Beta-adrenergic',2,'beta adrenergic|beta'],['Alpha-adrenergic',2,'alpha adrenergic|alpha'],['5-HT3',.6,'5ht3'],['H1',.6,'histamine h1'],['Glycine receptor',.6,'glycine'],['TRPV1',.4,'capsaicin receptor'],['Sigma',.2]]},
+  {q:'Name a type of cell found in the cerebellum.',a:[['Purkinje cell',50,'purkinje'],['Granule cell',24,'granule'],['Golgi cell',8,'golgi'],['Basket cell',6,'basket'],['Stellate cell',5,'stellate'],['Bergmann glia',2,'bergmann'],['Deep nuclear neuron',1,'deep cerebellar nuclei|deep nuclei|dentate nucleus|fastigial|interposed'],['Lugaro cell',.6,'lugaro'],['Unipolar brush cell',.6,'unipolar brush'],['Candelabrum cell',.2,'candelabrum']]},
+  {q:'Name a nucleus of the thalamus.',a:[['Lateral geniculate',24,'lgn|lateral geniculate nucleus'],['Medial geniculate',18,'mgn|mgb|medial geniculate body'],['Pulvinar',14],['Ventral posterolateral',10,'vpl'],['Ventral posteromedial',8,'vpm'],['Mediodorsal',6,'dorsomedial|md'],['Ventral lateral',5,'ventrolateral|vl'],['Ventral anterior',4,'va'],['Anterior nucleus',4,'anterior nuclei|anterior thalamic'],['Reticular nucleus',3,'reticular|thalamic reticular|trn'],['Centromedian',1,'cm|center median|centre median'],['Intralaminar',1],['Lateral dorsal',.6,'laterodorsal|ld'],['Lateral posterior',.5,'lp'],['Paraventricular',.4,'pvt'],['Nucleus reuniens',.3,'reuniens']]},
+  {q:'Name a gyrus or sulcus of the cerebral cortex.',a:[['Precentral gyrus',18,'precentral|primary motor cortex'],['Central sulcus',15,'sulcus of rolando|rolandic fissure|central fissure'],['Postcentral gyrus',13,'postcentral'],['Lateral sulcus',10,'sylvian fissure|lateral fissure|sylvian'],['Cingulate gyrus',8,'cingulate'],['Superior temporal gyrus',6,'superior temporal'],['Fusiform gyrus',5,'fusiform'],['Angular gyrus',4,'angular'],['Supramarginal gyrus',3,'supramarginal'],['Parahippocampal gyrus',3,'parahippocampal'],["Heschl's gyrus",3,'heschl|transverse temporal'],['Calcarine sulcus',3,'calcarine'],['Inferior frontal gyrus',2,'inferior frontal'],['Parieto-occipital sulcus',1,'parieto occipital|parietooccipital'],['Intraparietal sulcus',1,'intraparietal'],['Lingual gyrus',1,'lingual'],['Cuneus',1],['Precuneus',1],['Superior frontal gyrus',1,'superior frontal'],['Middle frontal gyrus',1,'middle frontal'],['Dentate gyrus',.8,'dentate'],['Gyrus rectus',.5,'straight gyrus|rectus'],['Collateral sulcus',.4,'collateral'],['Uncus',.4]]},
+ ]},
+};
+
+/* ---------- deep dive: matching ---------- */
+const STOP=new Set(['the','a','an','of','my','answer']);
+function dnorm(s){
+  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[-_/]/g,' ').replace(/[^a-z0-9 ]/g,'')
+    .split(/\s+/).filter(w=>w&&!STOP.has(w)).map(w=>w.length>3&&w.endsWith('s')?w.slice(0,-1):w);
+}
+function lev(a,b){
+  if(a===b)return 0;const m=a.length,n=b.length;if(!m||!n)return m||n;
+  let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const cur=[i];for(let j=1;j<=n;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=cur}
+  return prev[n];
+}
+function matchAnswer(input,answers){
+  const iw=dnorm(input),icompact=iw.join('');if(!iw.length)return -1;
+  let best=-1,bestScore=-1;
+  answers.forEach((ans,idx)=>{
+    [ans[0],...(ans[2]?ans[2].split('|'):[])].forEach(alias=>{
+      const aw=dnorm(alias),as=aw.join(' '),ac=aw.join('');if(!aw.length)return;
+      const tol=ac.length>=8?2:ac.length>=4?1:0;
+      let score=-1;
+      if(icompact===ac)score=100+ac.length;
+      else for(let k=0;k+aw.length<=iw.length;k++){
+        const win=iw.slice(k,k+aw.length).join(' '),d=lev(win,as);
+        if(d<=tol)score=Math.max(score,ac.length*2-d);
+      }
+      if(score>bestScore){bestScore=score;best=idx}
+    });
+  });
+  return best;
+}
+const depthFor=p=>Math.round(1000*Math.pow(1-Math.min(p,99)/100,2));
+const tierFor=p=>p>=30?'Splash':p>=10?'Wading':p>=3?'Deep':p>=1?'Very deep':'Abyssal';
+const rankFor=m=>m<1200?'Hiker':m<2200?'Spelunker':m<3200?'Cave diver':m<4000?'Crystal hunter':'Core explorer';
+
+/* ---------- deep dive: the world (forest -> core) ---------- */
+const WG=820,WH=6400,wy=m=>WG+m;
+const hex=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];
+const mixc=(a,b,t)=>{const A=hex(a),B=hex(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')})`};
+const STRATA=[[0,'#8A5A3A','#B9845A'],[600,'#5E3D2A','#8A6046'],[1500,'#3B2B2C','#5A4442'],[2200,'#272033','#3D3350'],[3000,'#1C1A3C','#302C5E'],[4300,'#1B1030','#2E1A44'],[4700,'#3A120F','#6E2812'],[5600,'#5C1A08','#A83A0E']];
+function strata(m,k){
+  if(m<=STRATA[0][0])return STRATA[0][k];
+  for(let i=1;i<STRATA.length;i++)if(m<=STRATA[i][0]){const a=STRATA[i-1],b=STRATA[i];return mixc(a[k],b[k],(m-a[0])/(b[0]-a[0]))}
+  return STRATA[STRATA.length-1][k];
+}
+const BIOMES=[[0,'Pine forest'],[600,'Roots & topsoil'],[1500,'Fossil rock'],[3000,'Echo caves'],[4300,'Crystal caverns'],[1e9,'The Core']];
+const biome=m=>m<=0?'Pine forest':BIOMES.find(b=>m<b[0])[1];
+const sx=(y,w)=>w/2+Math.sin(y/290)*w*.12+Math.sin(y/113)*w*.025;
+const sw=(y,w)=>{const m=y-WG;let b=Math.min(w*.34,230)+Math.sin(y/410)*28;if(m<70)b*=.5+.5*Math.max(0,m)/70;if(m>4900)b+=(m-4900)*.6;return b};
+const WORLD=(()=>{
+  const g=mulberry32(1234),o={clouds:[],mtn:[],trees:[],decor:[],chambers:[]};
+  for(let i=0;i<6;i++)o.clouds.push({x:g(),y:R(g,80,380),s:R(g,.7,1.4),v:R(g,5,12)});
+  const layer=(n,lo,hi,col,f,snow,soft)=>{const pts=[];for(let i=0;i<=n;i++)pts.push([(i+R(g,-.3,.3))/n,i%2?R(g,lo*.35,lo*.6):R(g,lo,hi)]);o.mtn.push({pts,col,f,snow,soft})};
+  layer(7,400,540,'#AFCDE6',.45,true,false);
+  layer(9,260,360,'#7FAAD0',.62,true,false);
+  layer(12,90,160,'#7CBF69',.82,false,true);
+  for(let i=0;i<70;i++)o.trees.push({x:g(),s:R(g,.7,1.35),back:i%2===0});
+  for(let y=WG+40;y<WH-320;y+=58){
+    const m=y-WG,n=g()<.5?1:2;
+    for(let k=0;k<n;k++){
+      const pool=m<600?(m<380?['root','root','pebble','worm']:['pebble','worm','root']):m<1500?['fossil','bone','pebble','gem','pebble']:m<3000?['shroom','stal','pebble','shroom']:m<4300?['crystal','crystal','gem']:['crack','ember','crystal'];
+      const type=pickOne(g,pool),edge=type==='shroom'||type==='stal'||type==='crystal';
+      o.decor.push({y:y+R(g,-20,20),side:g()<.5?-1:1,off:edge?-2:R(g,16,150),s:R(g,.75,1.3),type,
+        col:pickOne(g,m>4300?['#FF6A3C','#FF9A3C']:['#B68CFF','#6FE7FF','#FF8FD8']),ang:R(g,-.5,.5)});
+    }
+  }
+  [1800,2400,2900,3550,4100].forEach((m,i)=>o.chambers.push({y:wy(m),side:i%2?-1:1,rx:R(g,150,210),ry:R(g,90,120),pool:i===1||i===3,crystal:m>3000}));
+  return o;
+})();
+function circ(ctx,x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function halo(ctx,x,y,r,col,a){const gr=ctx.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col);gr.addColorStop(1,'rgba(0,0,0,0)');ctx.globalAlpha=a;ctx.fillStyle=gr;ctx.fillRect(x-r,y-r,r*2,r*2);ctx.globalAlpha=1}
+function pine(ctx,x,y,s,col){
+  ctx.fillStyle='#5B3A22';ctx.fillRect(x-3*s,y-14*s,6*s,14*s);ctx.fillStyle=col;
+  for(let k=0;k<3;k++){const by=y-12*s-k*17*s,hw=(22-k*5)*s;ctx.beginPath();ctx.moveTo(x-hw,by);ctx.lineTo(x,by-26*s);ctx.lineTo(x+hw,by);ctx.closePath();ctx.fill()}
+}
+function cloud(ctx,x,y,s){ctx.fillStyle='rgba(255,255,255,.9)';circ(ctx,x,y,22*s);circ(ctx,x+24*s,y-8*s,28*s);circ(ctx,x+52*s,y,20*s);ctx.fillRect(x,y,52*s,20*s)}
+function crystalShape(ctx,x,y,len,wid,ang,col){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.fillStyle=col;ctx.beginPath();
+  ctx.moveTo(0,-wid*.5);ctx.lineTo(len*.8,-wid*.5);ctx.lineTo(len,0);ctx.lineTo(len*.8,wid*.5);ctx.lineTo(0,wid*.5);ctx.closePath();ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.moveTo(0,-wid*.5);ctx.lineTo(len*.8,-wid*.5);ctx.lineTo(len,0);ctx.lineTo(0,0);ctx.closePath();ctx.fill();ctx.restore();
+}
+function drawDecor(ctx,d,w,cam,glows){
+  const y=d.y-cam,edgeX=sx(d.y,w)+d.side*sw(d.y,w)/2,x=edgeX+d.side*d.off,s=d.s,inward=-d.side;
+  switch(d.type){
+    case 'root':ctx.strokeStyle='#4A2E1A';ctx.lineWidth=3*s;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,y-40*s);ctx.bezierCurveTo(x+14*s,y-20*s,x-14*s,y,x+5*s,y+30*s);ctx.moveTo(x+2*s,y-8*s);ctx.quadraticCurveTo(x+18*s,y,x+16*s,y+14*s);ctx.stroke();break;
+    case 'pebble':ctx.fillStyle='rgba(255,255,255,.1)';ctx.beginPath();ctx.ellipse(x,y,11*s,7*s,d.ang,0,Math.PI*2);ctx.fill();break;
+    case 'worm':ctx.strokeStyle='#F39AB0';ctx.lineWidth=4.5*s;ctx.lineCap='round';ctx.beginPath();for(let k=0;k<=12;k++){const px=x-16*s+k*2.7*s,py=y+Math.sin(k*.9+performance.now()/400)*3*s;k?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke();ctx.fillStyle='#2A1A12';circ(ctx,x+16*s,y-1*s,1.2*s);break;
+    case 'fossil':ctx.strokeStyle='#D9C7A6';ctx.lineWidth=2.2;ctx.beginPath();for(let a=0;a<4.4*Math.PI;a+=.2){const r=1.3*a*s;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;a?ctx.lineTo(px,py):ctx.moveTo(px,py)}ctx.stroke();break;
+    case 'bone':ctx.save();ctx.translate(x,y);ctx.rotate(d.ang);ctx.strokeStyle='#E8DCC2';ctx.fillStyle='#E8DCC2';ctx.lineWidth=5*s;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-14*s,0);ctx.lineTo(14*s,0);ctx.stroke();[-1,1].forEach(e=>{circ(ctx,e*16*s,-3*s,4*s);circ(ctx,e*16*s,3*s,4*s)});ctx.restore();break;
+    case 'gem':ctx.fillStyle=d.col;ctx.beginPath();ctx.moveTo(x,y-7*s);ctx.lineTo(x+6*s,y);ctx.lineTo(x,y+7*s);ctx.lineTo(x-6*s,y);ctx.closePath();ctx.fill();glows.push([x,y,26*s,d.col,.5]);break;
+    case 'shroom':{
+      ctx.fillStyle=strata(d.y-WG,1);ctx.beginPath();ctx.ellipse(edgeX,y+4,30*s,8*s,0,0,Math.PI*2);ctx.fill();
+      const mx=edgeX+inward*16*s;ctx.fillStyle='#EDE4D6';ctx.fillRect(mx-2.5*s,y-14*s,5*s,14*s);
+      ctx.fillStyle='#6FF3E0';ctx.beginPath();ctx.arc(mx,y-14*s,11*s,Math.PI,0);ctx.fill();ctx.fillStyle='rgba(255,255,255,.6)';circ(ctx,mx-4*s,y-19*s,1.8*s);circ(ctx,mx+3*s,y-17*s,1.4*s);
+      glows.push([mx,y-14*s,50*s,'#6FF3E0',.55]);break}
+    case 'stal':{ctx.fillStyle=strata(d.y-WG,1);for(let k=0;k<3;k++){const bx=edgeX+inward*(6+k*14)*s;ctx.beginPath();ctx.moveTo(bx-6*s,y);ctx.lineTo(bx+6*s,y);ctx.lineTo(bx,y+(22+k*9)*s);ctx.closePath();ctx.fill()}ctx.fillRect(Math.min(edgeX,edgeX+inward*44*s),y-6*s,44*s,7*s);break}
+    case 'crystal':{const base=inward>0?0:Math.PI;for(let k=-1;k<=1;k++){crystalShape(ctx,edgeX-inward*6,y+k*9*s,(30+(k===0?16:0))*s,11*s,base+k*.45*inward+d.ang*.3,d.col)}glows.push([edgeX+inward*24*s,y,70*s,d.col,.5]);break}
+    case 'crack':ctx.strokeStyle='#FF7A1A';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(x,y-20*s);ctx.lineTo(x+8*s,y-6*s);ctx.lineTo(x-4*s,y+4*s);ctx.lineTo(x+6*s,y+20*s);ctx.stroke();glows.push([x,y,40*s,'#FF6A1A',.5]);break;
+    case 'ember':ctx.fillStyle='#FF8A3D';ctx.beginPath();ctx.ellipse(x,y,9*s,6*s,d.ang,0,Math.PI*2);ctx.fill();glows.push([x,y,34*s,'#FF6A1A',.6]);break;
+  }
+}
+function explorer(ctx,x,y,k,t){
+  ctx.save();ctx.translate(x,y+Math.sin(t*2.2)*2);ctx.scale(k,k);
+  const bg=ctx.createLinearGradient(0,-24,0,110);bg.addColorStop(0,'rgba(255,240,170,.45)');bg.addColorStop(1,'rgba(255,240,170,0)');
+  ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(0,-24);ctx.lineTo(-48,110);ctx.lineTo(48,110);ctx.closePath();ctx.fill();
+  const rr=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h);ctx.fill()};
+  ctx.fillStyle='#3B4A7A';rr(-8,8,6,11,3);rr(2,8,6,11,3);
+  ctx.fillStyle='#FF8A3D';rr(-11,-8,22,20,8);
+  ctx.strokeStyle='#FFD9B8';ctx.lineWidth=3.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(-9,-4);ctx.lineTo(-2,-34);ctx.moveTo(9,-4);ctx.lineTo(2,-34);ctx.stroke();
+  ctx.fillStyle='#FFD9B8';circ(ctx,0,-17,9.5);
+  ctx.fillStyle='#FFC21E';ctx.beginPath();ctx.arc(0,-19,10.5,Math.PI,0);ctx.fill();rr(-12.5,-20.5,25,4,2);
+  ctx.fillStyle='#FFF7C2';circ(ctx,0,-26,3.4);
+  ctx.fillStyle='#2A1A12';circ(ctx,-3.4,-15,1.5);circ(ctx,3.4,-15,1.5);
+  ctx.fillStyle='rgba(255,110,130,.55)';circ(ctx,-6,-12,2);circ(ctx,6,-12,2);
+  ctx.restore();
+}
+function drawWorld(ctx,w,h,cam,em,t,full,V,dt){
+  const gy=WG-cam,glows=[];
+  // sky, sun, clouds, mountains
+  if(gy>0){
+    const sg=ctx.createLinearGradient(0,-cam-200,0,gy);sg.addColorStop(0,'#4FA6E6');sg.addColorStop(1,'#D8F2FF');ctx.fillStyle=sg;ctx.fillRect(0,0,w,Math.min(h,gy+4));
+    const sunY=150-cam*.4;halo(ctx,w*.8,sunY,140,'rgba(255,240,170,.9)',.7);ctx.fillStyle='#FFF1A8';circ(ctx,w*.8,sunY,44);
+    WORLD.clouds.forEach(c=>{const x=((c.x*(w+260)+t*c.v)%(w+260))-130;cloud(ctx,x,c.y-cam*.55,c.s)});
+    WORLD.mtn.forEach(L=>{
+      const base=WG-cam*L.f,P=L.pts.map(p=>[p[0]*w,base-p[1]]);
+      ctx.fillStyle=L.col;ctx.beginPath();ctx.moveTo(-10,h+10);ctx.lineTo(-10,P[0][1]);
+      if(L.soft){for(let i=0;i<P.length-1;i++){const m=mid(P[i],P[i+1]);ctx.quadraticCurveTo(P[i][0],P[i][1],m[0],m[1])}ctx.lineTo(w+10,P[P.length-1][1])}
+      else P.forEach(p=>ctx.lineTo(p[0],p[1]));
+      ctx.lineTo(w+10,P[P.length-1][1]);ctx.lineTo(w+10,h+10);ctx.closePath();ctx.fill();
+      if(L.snow){ctx.fillStyle='#FFFFFF';for(let i=2;i<P.length-1;i+=2){const p=P[i],a=P[i-1],b=P[i+1];ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(p[0]+(a[0]-p[0])*.25,p[1]+(a[1]-p[1])*.25);ctx.lineTo(p[0],p[1]+(Math.min(a[1],b[1])-p[1])*.18);ctx.lineTo(p[0]+(b[0]-p[0])*.25,p[1]+(b[1]-p[1])*.25);ctx.closePath();ctx.fill()}}
+    });
+  }
+  // underground rock + strata
+  if(gy<h){
+    const top=Math.max(0,gy),m0=cam+top-WG,m1=cam+h-WG;
+    const rg=ctx.createLinearGradient(0,top,0,h);rg.addColorStop(0,strata(m0,1));rg.addColorStop(.5,strata((m0+m1)/2,1));rg.addColorStop(1,strata(m1,1));
+    ctx.fillStyle=rg;ctx.fillRect(0,top,w,h-top);
+    ctx.strokeStyle='rgba(0,0,0,.14)';ctx.lineWidth=3;
+    for(let y=Math.ceil(Math.max(cam,WG+60)/140)*140;y<cam+h;y+=140){ctx.beginPath();for(let x=0;x<=w;x+=20){const py=y-cam+Math.sin(x/70+y)*5;x?ctx.lineTo(x,py):ctx.moveTo(x,py)}ctx.stroke()}
+    // shaft
+    const y0=Math.max(WG,cam-30),y1=Math.min(WH,cam+h+30);
+    if(y1>y0){
+      const sgr=ctx.createLinearGradient(0,y0-cam,0,y1-cam);sgr.addColorStop(0,strata(y0-WG,2));sgr.addColorStop(1,strata(y1-WG,2));
+      ctx.fillStyle=sgr;ctx.beginPath();
+      for(let y=y0;y<=y1;y+=14)ctx.lineTo(sx(y,w)-sw(y,w)/2,y-cam);
+      for(let y=y1;y>=y0;y-=14)ctx.lineTo(sx(y,w)+sw(y,w)/2,y-cam);
+      ctx.closePath();ctx.fill();
+      WORLD.chambers.forEach(c=>{
+        if(c.y+c.ry<cam||c.y-c.ry>cam+h)return;
+        const cx=sx(c.y,w)+c.side*(sw(c.y,w)/2+c.rx*.75),cy=c.y-cam,rx=Math.min(c.rx,w*.32);
+        ctx.fillStyle=strata(c.y-WG,2);ctx.beginPath();ctx.ellipse(cx,cy,rx,c.ry,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle=strata(c.y-WG,1);
+        for(let k=0;k<7;k++){const fx=-.75+k*.25,x=cx+fx*rx,ty=cy-c.ry*Math.sqrt(Math.max(0,1-fx*fx)),by=cy+c.ry*Math.sqrt(Math.max(0,1-fx*fx)),L=16+((k*37)%22);
+          ctx.beginPath();ctx.moveTo(x-7,ty-2);ctx.lineTo(x+7,ty-2);ctx.lineTo(x,ty+L);ctx.closePath();ctx.fill();
+          if(!c.pool&&k%2){ctx.beginPath();ctx.moveTo(x-8,by+2);ctx.lineTo(x+8,by+2);ctx.lineTo(x,by-L*.8);ctx.closePath();ctx.fill()}}
+        if(c.pool){ctx.fillStyle='#4FD9E8';ctx.beginPath();ctx.ellipse(cx,cy+c.ry*.72,rx*.6,c.ry*.16,0,0,Math.PI*2);ctx.fill();glows.push([cx,cy+c.ry*.72,rx*.8,'#4FD9E8',.45])}
+        if(c.crystal)[-.4,0,.4].forEach((fx,k)=>crystalShape(ctx,cx+fx*rx,cy+c.ry*.86,34+k*6,12,-Math.PI/2+fx*.6,['#B68CFF','#6FE7FF','#FF8FD8'][k]));
+        if(c.crystal)glows.push([cx,cy+c.ry*.7,rx*.8,'#B68CFF',.4]);
+      });
+    }
+    WORLD.decor.forEach(d=>{if(d.y>cam-60&&d.y<cam+h+60)drawDecor(ctx,d,w,cam,glows)});
+    // lava core
+    const ly=WH-260-cam;
+    if(ly<h+40){
+      const lg=ctx.createLinearGradient(0,ly,0,h);lg.addColorStop(0,'#FF7A1A');lg.addColorStop(1,'#FFD15A');ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(0,h+10);
+      for(let x=0;x<=w;x+=16)ctx.lineTo(x,ly+Math.sin(x/40+t*2)*6);ctx.lineTo(w,h+10);ctx.closePath();ctx.fill();glows.push([w/2,ly,w*.6,'#FF6A1A',.7]);
+    }
+  }
+  // grass & trees
+  if(gy>-40&&gy<h+120){
+    const hx=sx(WG,w),hw=sw(WG+1,w)/2+6;
+    ctx.fillStyle='#2A1A10';ctx.beginPath();ctx.ellipse(hx,gy+6,hw+4,14,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#5DB04E';ctx.fillRect(0,gy-6,hx-hw,14);ctx.fillRect(hx+hw,gy-6,w,14);
+    WORLD.trees.forEach(tr=>{const x=tr.x*w;if(Math.abs(x-hx)<hw+40)return;pine(ctx,x,gy-(tr.back?6:-6),tr.s*(tr.back?.85:1.1),tr.back?'#3E8A55':'#2B6B43')});
+  }
+  // rope + explorer
+  const ewy=wy(Math.max(0,em))-(em<4?18:0),ex=sx(Math.max(WG+1,ewy),w),ey=ewy-cam,k=full?1.6:1.15;
+  ctx.strokeStyle='#E8D9B5';ctx.lineWidth=2.5;ctx.beginPath();
+  for(let y=Math.max(WG-30,cam-10);y<=ewy-30*k;y+=12)ctx.lineTo(sx(Math.max(WG+1,y),w),y-cam);ctx.lineTo(ex,ey-30*k);ctx.stroke();
+  explorer(ctx,ex,ey,k,t);
+  // darkness with lamp light
+  const dark=Math.min(.82,Math.max(0,(em-150)/1700));
+  if(dark>0){const R1=Math.max(w,h)*.8,gr=ctx.createRadialGradient(ex,ey+30,70*k,ex,ey+30,R1);gr.addColorStop(0,'rgba(4,3,12,0)');gr.addColorStop(1,`rgba(4,3,12,${dark})`);ctx.fillStyle=gr;ctx.fillRect(0,0,w,h)}
+  ctx.globalCompositeOperation='lighter';glows.forEach(([x,y,r,c,a])=>halo(ctx,x,y,r,c,a*(.6+.4*dark)));halo(ctx,ex,ey-20*k,90*k,'rgba(255,220,150,.5)',.35);ctx.globalCompositeOperation='source-over';
+  // particles
+  const P=V.parts,cm=cam+h/2-WG,kind=cm<120?'leaf':cm<1500?'dust':cm<3000?'drip':cm<4400?'spark':'ember';
+  while(P.length<28)P.push({x:Math.random()*w,y:Math.random()*h,kind,seed:Math.random()});
+  P.forEach(p=>{
+    const sp={leaf:[18,40],dust:[4,-6],drip:[0,140],spark:[0,-8],ember:[6,-60]}[p.kind];
+    p.x+=(sp[0]*Math.sin(t+p.seed*9))*dt;p.y+=sp[1]*dt;
+    if(p.y>h+10||p.y<-10||p.x<-10||p.x>w+10||p.kind!==kind&&Math.random()<.02){Object.assign(p,{x:Math.random()*w,y:sp[1]>0?-5:h+5,kind,seed:Math.random()});if(p.kind!==kind)return}
+    const tw=.5+.5*Math.sin(t*3+p.seed*20);
+    if(p.kind==='leaf'){ctx.fillStyle=p.seed<.5?'#E9A23B':'#7CBF69';ctx.beginPath();ctx.ellipse(p.x,p.y,4,2,t+p.seed*6,0,Math.PI*2);ctx.fill()}
+    else if(p.kind==='dust'){ctx.fillStyle=`rgba(255,240,220,${.12+.15*tw})`;circ(ctx,p.x,p.y,1.4)}
+    else if(p.kind==='drip'){ctx.fillStyle='rgba(140,220,255,.55)';ctx.beginPath();ctx.ellipse(p.x,p.y,1.4,3.2,0,0,Math.PI*2);ctx.fill()}
+    else if(p.kind==='spark'){ctx.fillStyle=`rgba(220,200,255,${.2+.7*tw})`;circ(ctx,p.x,p.y,1.2+tw)}
+    else{ctx.fillStyle=`rgba(255,${120+Math.round(80*tw)},40,.85)`;circ(ctx,p.x,p.y,1.6+tw)}
+  });
+  // depth ruler
+  if(full){ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='600 12px Fredoka, Nunito, sans-serif';
+    for(let m=Math.max(0,Math.ceil((cam-WG)/500)*500);m<=cam+h-WG;m+=500){const y=wy(m)-cam;ctx.fillRect(0,y,14,2);ctx.fillText(m.toLocaleString()+' m',18,y+4)}}
+}
+function fitCanvas(c){
+  const dpr=Math.min(2,window.devicePixelRatio||1),r=c.getBoundingClientRect(),w=Math.max(1,r.width),h=Math.max(1,r.height);
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return {ctx,w,h};
+}
+
+/* ---------- deep dive: sound ---------- */
+let AC=null;const SND={muted:store.get('obo-mute')==='1'};
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function tone(type,f0,f1,dur,vol,lp){
+  if(SND.muted)return;const a=ac();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+  o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  let node=o;if(lp){const f=a.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;o.connect(f);node=f}
+  node.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.05);return o;
+}
+function rawrSound(){
+  if(SND.muted)return;const a=ac();if(!a)return;
+  const o=tone('sawtooth',300,85,.85,.32,1200),o2=tone('square',152,44,.85,.12,700);
+  if(o){const l=a.createOscillator(),lg=a.createGain();l.frequency.value=26;lg.gain.value=38;l.connect(lg);lg.connect(o.frequency);l.start();l.stop(a.currentTime+.9)}
+}
+const bloopSound=()=>{tone('sine',620,170,.45,.22);setTimeout(()=>tone('sine',420,120,.35,.12),120)};
+
+/* ---------- deep dive: flow ---------- */
+const D={tok:0,em:0,depth:0},VIEW={prev:{parts:[],cam:0},full:{parts:[],cam:0}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const card=()=>$('#diveMain');
+function cardAway(on){card().classList.toggle('away',on)}
+function tanksHud(){$('#wTanks').innerHTML=[0,1,2].map(k=>`<i class="${k<D.air?'':'empty'}"></i>`).join('');$('#wTanks').setAttribute('aria-label',D.air+' air tanks left')}
+function muteIcon(){$('#wMute').innerHTML=SND.muted
+  ?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>'
+  :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  $('#wMute').setAttribute('aria-label',SND.muted?'Turn sound on':'Turn sound off')}
+function renderZones(){
+  $('#diveZones').innerHTML=Object.entries(DIVE).map(([k,z])=>{const b=+(store.get('obo-dive-'+k)||0);
+    return `<button class="zone ${k}" type="button" data-zone="${k}"><b>${z.name}</b><span>${z.level} · 5 questions</span><small>${b?'Deepest '+b.toLocaleString()+' m':'Not explored yet'}</small></button>`}).join('');
+  $('#diveZones').querySelectorAll('[data-zone]').forEach(b=>b.onclick=()=>openDive(b.dataset.zone));
+}
+function openDive(zone){
+  ac();
+  const el=$('#world');el.hidden=false;document.body.style.overflow='hidden';
+  try{const p=el.requestFullscreen&&el.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  startDive(zone,true);
+}
+function closeDive(){
+  D.tok++;clearInterval(D.timer);$('#world').hidden=true;$('#bear').hidden=true;document.body.style.overflow='';
+  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+  renderZones();
+}
+function startDive(zone,fromTop){
+  const tok=++D.tok;clearInterval(D.timer);
+  Object.assign(D,{zone,qs:shuffle(DIVE[zone].qs.slice()).slice(0,5),i:0,depth:0,air:3,log:[]});
+  if(fromTop){D.em=0;VIEW.full.cam=WG-window.innerHeight*1.7;VIEW.full.parts=[];D.intro=true}
+  $('#wZone').textContent=`${DIVE[zone].name} · ${DIVE[zone].level}`;tanksHud();cardAway(true);
+  setTimeout(()=>{if(tok!==D.tok)return;D.intro=false;diveQuestion()},fromTop?2600:1800);
+}
+function diveQuestion(){
+  const Q=D.qs[D.i];D.answered=false;
+  card().innerHTML=`<span class="eyebrow">Question ${D.i+1} of ${D.qs.length}</span>
+    <div class="dq">${Q.q}</div>
+    <form class="dive-form" id="diveForm" autocomplete="off"><input id="diveInput" type="text" placeholder="Your answer" aria-label="Your answer" maxlength="60" spellcheck="false"><button class="btn" type="submit">Dive</button></form>
+    <div class="timer" id="diveTimer"><i id="diveFill"></i></div>
+    <div class="row"><button class="btn ghost" type="button" id="surfaceBtn">Hold the rope (0 m, keep air)</button></div>`;
+  cardAway(false);
+  const inp=$('#diveInput');setTimeout(()=>inp.focus({preventScroll:true}),350);
+  $('#diveForm').onsubmit=e=>{e.preventDefault();if(inp.value.trim())diveAnswer(inp.value)};
+  $('#surfaceBtn').onclick=()=>diveAnswer(null,'surface');
+  const end=performance.now()+30000;clearInterval(D.timer);
+  D.timer=setInterval(()=>{const fr=Math.max(0,(end-performance.now())/30000),f=$('#diveFill');if(!f){clearInterval(D.timer);return}
+    f.style.transform=`scaleX(${fr})`;$('#diveTimer').classList.toggle('low',fr<.25);if(fr<=0)diveAnswer(inp.value.trim()?inp.value:null,'time')},100);
+}
+function bearScare(){
+  return new Promise(res=>{
+    const b=$('#bear'),w=$('#world');
+    $('#rawrSub').textContent=pickOne(rnd,['Wrong answer!','Not on the list!','Bear-ly wrong!','Un-bear-lievable!']);
+    b.hidden=false;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');
+    w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake');rawrSound();
+    setTimeout(()=>{b.hidden=true;b.classList.remove('on');w.classList.remove('shake');res()},2650);
+  });
+}
+function gainPop(gain,tier){
+  const g=document.createElement('div');g.className='gainpop';g.innerHTML=`+${gain.toLocaleString()} m<small>${tier}</small>`;
+  $('#world').append(g);setTimeout(()=>g.remove(),2300);
+}
+async function diveAnswer(text,why){
+  if(D.answered)return;D.answered=true;clearInterval(D.timer);
+  const tok=D.tok,Q=D.qs[D.i],idx=text?matchAnswer(text,Q.a):-1;
+  let gain=0,head,sub;
+  cardAway(true);
+  if(idx>=0){
+    const [name,p]=Q.a[idx];gain=depthFor(p);
+    head=`<b>${name}</b>`;sub=p<1?'Fewer than 1 in 100 players would say this.':`About ${Math.round(p)} in 100 players would say this.`;
+    bloopSound();gainPop(gain,tierFor(p));D.depth+=gain;await wait(2500);
+  }else if(why==='surface'){head='You held the rope.';sub='No depth, but you kept your air.';await wait(450)}
+  else{
+    D.air--;tanksHud();
+    head=why==='time'&&!text?'Out of time.':`“${text.replace(/[<>&"]/g,'')}” isn’t on our list.`;
+    sub=D.air>0?`The bear took an air tank. ${D.air} left.`:'The bear took your last air tank.';
+    await bearScare();
+  }
+  if(tok!==D.tok)return;
+  D.log.push({q:Q.q,ans:idx>=0?Q.a[idx][0]:null,gain});
+  const sorted=Q.a.map((a,k)=>({a,k})).sort((x,y)=>y.a[1]-x.a[1]),maxP=sorted[0].a[1],last=D.i===D.qs.length-1||D.air<=0;
+  card().innerHTML=`<span class="eyebrow">Question ${D.i+1} of ${D.qs.length}</span>
+    <div class="dq">${Q.q}</div>
+    <div class="verdict"><span class="gain ${gain?'':'zero'}">+${gain.toLocaleString()} m</span><span>${head}${idx>=0?` <span class="tier">${tierFor(Q.a[idx][1])}</span>`:''}<br><span style="color:var(--muted)">${sub}</span></span></div>
+    <div class="trench-head"><span>The tunnel: every answer we accept</span><span>how common · depth</span></div>
+    <ul class="trench">${sorted.map(({a,k})=>`<li class="${k===idx?'you':''}"><span>${a[0]}</span><span class="bar"><i style="width:${Math.max(3,a[1]/maxP*100).toFixed(0)}%"></i></span><span class="m">${depthFor(a[1]).toLocaleString()} m</span></li>`).join('')}</ul>
+    <div class="row"><button class="btn" type="button" id="diveNext">${last?'See how deep you got':'Keep going'}</button></div>`;
+  cardAway(false);
+  const nb=$('#diveNext');setTimeout(()=>nb.focus({preventScroll:true}),350);
+  nb.onclick=()=>{if(last)diveEnd();else{D.i++;diveQuestion()}};
+}
+function diveEnd(){
+  const key='obo-dive-'+D.zone,prev=+(store.get(key)||0),isBest=D.depth>prev;if(isBest)store.set(key,D.depth);
+  const ranOut=D.air<=0&&D.log.length<D.qs.length;
+  card().innerHTML=`<span class="eyebrow">${DIVE[D.zone].name}${isBest?' · New deepest!':''}</span>
+    <h2>${D.depth.toLocaleString()} m · ${rankFor(D.depth)}</h2>
+    <p class="lede">${ranOut?'The bear got all your air, but you keep the depth you reached.':'Dive complete.'} You made it to the ${biome(D.depth)}. Deepest in this zone: ${Math.max(prev,D.depth).toLocaleString()} m.</p>
+    <ul class="trench">${D.log.map(l=>`<li><span>${l.q}<br><b>${l.ans||'No answer'}</b></span><span></span><span class="m">${l.gain.toLocaleString()} m</span></li>`).join('')}</ul>
+    <div class="row"><button class="btn" type="button" id="diveAgain">Climb up and dive again</button><button class="btn ghost" type="button" id="diveExit">Exit</button></div>`;
+  cardAway(false);
+  $('#diveAgain').onclick=()=>startDive(D.zone,false);$('#diveExit').onclick=closeDive;
+}
+
+/* ---------- deep dive: render loop ---------- */
+const PV={visible:false};
+try{new IntersectionObserver(es=>{PV.visible=es[0].isIntersecting}).observe($('#divePreview'))}catch(e){PV.visible=true}
+const RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+let lastT=0;
+function frame(now){
+  const t=now/1000,dt=Math.min(.05,lastT?t-lastT:0);lastT=t;
+  if(!$('#world').hidden){
+    const {ctx,w,h}=fitCanvas($('#worldCanvas'));
+    D.em+=(D.depth-D.em)*Math.min(1,dt*1.3);if(Math.abs(D.depth-D.em)<.5)D.em=D.depth;
+    const target=wy(D.em)-h*(w<700?.26:.32);
+    VIEW.full.cam+=(target-VIEW.full.cam)*Math.min(1,dt*(D.intro?1.7:2.4));
+    drawWorld(ctx,w,h,VIEW.full.cam,D.em,t,true,VIEW.full,dt);
+    $('#wDepth').textContent=Math.round(D.em).toLocaleString()+' m';$('#wBiome').textContent=biome(D.em);
+  }else if(PV.visible&&!$('#home').hidden){
+    const {ctx,w,h}=fitCanvas($('#divePreview'));
+    const m=RM?-250:-700+5900*(.5-.5*Math.cos(t*2*Math.PI/56));
+    drawWorld(ctx,w,h,wy(m)-h*.42,Math.max(0,m),t,false,VIEW.prev,dt);
+  }
+  requestAnimationFrame(frame);
+}
+$('#wExit').onclick=closeDive;
+$('#wMute').onclick=()=>{SND.muted=!SND.muted;store.set('obo-mute',SND.muted?'1':'0');muteIcon()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#world').hidden&&!document.fullscreenElement)closeDive()});
+
+/* ---------- wiring ---------- */
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>{stopAmbient();S.active=false;buildHome();show('home')});
+$('#exitGame').onclick=()=>{
+  const b=$('#exitGame');
+  if(!b.classList.contains('confirm')){b.classList.add('confirm');b.textContent='Tap again to quit';clearTimeout(T.exit);T.exit=setTimeout(()=>{b.classList.remove('confirm');b.textContent='Exit'},2500);return}
+  clearTimeout(T.exit);b.classList.remove('confirm');b.textContent='Exit';
+  S.dead=true;S.active=false;stopAmbient();$('#modal').hidden=true;document.querySelectorAll('.memo').forEach(m=>m.remove());
+  buildHome();show('home');
+};
+$('#introGo').onclick=newGame;
+$('#lvlGo').onclick=startLevel;
+$('#againBtn').onclick=newGame;
+document.addEventListener('keydown',e=>{
+  if(!$('#modal').hidden){const n=+e.key;if(n>=1&&n<=4&&S.modalPick){e.preventDefault();S.modalPick(n-1)}return}
+  if($('#game').hidden)return;
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)tapPad();return}
+  const n=+e.key;if(n>=1&&n<=4&&S.active&&n<=LEVELS[S.lvl].n)pick(n-1);
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.active){S.pausedLeft=S.tEnd-performance.now()}else if(!document.hidden&&S.active&&S.pausedLeft){S.tEnd=performance.now()+S.pausedLeft;S.pausedLeft=0}});
+buildHome();
+renderZones();muteIcon();requestAnimationFrame(frame);
+</script>
